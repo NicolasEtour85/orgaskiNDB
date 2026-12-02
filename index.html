@@ -7,8 +7,8 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="SkiSchool">
-  <title>SkiSchool Pro — Gestion Collaborative Séjour Ski</title>
+  <meta name="apple-mobile-web-app-title" content="Ski">
+  <title>Ski — Gestion Collaborative Séjour Ski</title>
   <script>
     // Génération dynamique du manifeste PWA avec icônes PNG réelles (obligatoire pour l'installation native sur Chrome Android)
     (function() {
@@ -24,39 +24,40 @@
         const cleanStartUrl = window.location.origin + window.location.pathname;
         const manifest = {
           id: cleanStartUrl,
-          name: "SkiSchool Terrain — Séjour Ski",
-          short_name: "SkiSchool",
+          name: "Ski — Séjour Ski",
+          short_name: "Ski",
           description: "Gestion collaborative séjour ski scolaire",
           start_url: cleanStartUrl,
-          scope: window.location.origin + "/",
+          scope: cleanStartUrl.substring(0, cleanStartUrl.lastIndexOf('/') + 1),
           display: "standalone",
           orientation: "portrait-primary",
-          background_color: "#082f49",
+          background_color: "#f8fafc",
           theme_color: "#082f49",
-          icons: [
-            { src: png192 || svgDataUrl, sizes: "192x192", type: png192 ? "image/png" : "image/svg+xml", purpose: "any" },
-            { src: png512 || svgDataUrl, sizes: "512x512", type: png512 ? "image/png" : "image/svg+xml", purpose: "any" },
-            { src: png512 || svgDataUrl, sizes: "512x512", type: png512 ? "image/png" : "image/svg+xml", purpose: "maskable" }
+          icons: png192 && png512 ? [
+            { src: png192, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+            { src: png512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+          ] : [
+            { src: svgDataUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
           ]
         };
-        const manifestLink = document.createElement('link');
-        manifestLink.rel = 'manifest';
-        manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
-        document.head.appendChild(manifestLink);
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(manifestBlob);
+        document.head.appendChild(link);
       }
 
       const img = new Image();
       img.onload = function() {
         try {
-          const c192 = document.createElement('canvas');
-          c192.width = 192; c192.height = 192;
-          c192.getContext('2d').drawImage(img, 0, 0, 192, 192);
-
-          const c512 = document.createElement('canvas');
-          c512.width = 512; c512.height = 512;
-          c512.getContext('2d').drawImage(img, 0, 0, 512, 512);
-
-          injectManifest(c192.toDataURL('image/png'), c512.toDataURL('image/png'));
+          const makePng = (size) => {
+            const c = document.createElement('canvas');
+            c.width = size;
+            c.height = size;
+            c.getContext('2d').drawImage(img, 0, 0, size, size);
+            return c.toDataURL('image/png');
+          };
+          injectManifest(makePng(192), makePng(512));
         } catch (e) {
           injectManifest(null, null);
         }
@@ -66,9 +67,7 @@
     })();
   </script>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       theme: {
@@ -76,12 +75,12 @@
           fontFamily: { sans: ['Inter', 'sans-serif'] },
           colors: {
             alpine: {
-              50: '#f0f7ff',
-              100: '#e0effe',
-              200: '#bae0fd',
+              50: '#f0f9ff',
+              100: '#e0f2fe',
               500: '#0284c7',
               600: '#0369a1',
-              700: '#0c4a6e',
+              700: '#075985',
+              800: '#0c4a6e',
               900: '#082f49',
             }
           }
@@ -90,50 +89,42 @@
     }
   </script>
   <style>
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: #f1f5f9;
-      color: #0f172a;
-      -webkit-tap-highlight-color: transparent;
-    }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #f1f5f9; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="pb-24 md:pb-8 min-h-screen flex flex-col">
+<body class="text-slate-800 antialiased min-h-screen flex flex-col pb-20 md:pb-6">
 
   <!-- TOP HEADER -->
   <header class="bg-gradient-to-r from-alpine-900 via-alpine-700 to-alpine-600 text-white shadow-md sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center text-2xl shadow-inner border border-white/20">
+    <div class="max-w-7xl mx-auto px-2.5 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between gap-1.5 sm:gap-2">
+      <div class="flex items-center gap-2 min-w-0 shrink-0">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-white/15 backdrop-blur flex items-center justify-center text-lg sm:text-xl shadow-inner border border-white/20 shrink-0">
           ⛷️
         </div>
-        <div>
-          <h1 class="font-extrabold text-lg sm:text-xl tracking-tight leading-tight flex items-center gap-2">
-            SkiSchool <span class="text-xs font-semibold uppercase tracking-wider bg-amber-500 text-slate-950 px-2 py-0.5 rounded-full">Terrain</span>
+        <div class="min-w-0">
+          <h1 class="font-extrabold text-base sm:text-lg tracking-tight leading-none flex items-center gap-1.5">
+            <span>Ski</span>
+            <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded-full">Terrain</span>
           </h1>
-          <p class="text-xs text-sky-100 hidden sm:block">Gestion collaborative • +150 élèves • Suivi pistes & médical</p>
+          <p class="text-[11px] text-sky-100 hidden md:block mt-0.5">Gestion collaborative • Suivi pistes & médical</p>
         </div>
       </div>
 
       <!-- SYNC STATUS & USER BADGE -->
-      <div class="flex items-center gap-2 sm:gap-3">
-        <button onclick="openAuthorModal()" id="btn-current-user" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 border border-white/25 px-2.5 py-1.5 rounded-xl text-xs font-bold transition" title="Changer d'utilisateur (Administrateur ou Accompagnateur)">
-          <span id="current-user-icon">👑</span>
-          <span id="current-user-label" class="max-w-[110px] sm:max-w-[150px] truncate">Administrateur</span>
+      <div class="flex items-center gap-1 sm:gap-2 min-w-0">
+        <button onclick="openAuthorModal()" id="btn-current-user" class="flex items-center gap-1 bg-white/15 hover:bg-white/25 border border-white/25 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition min-w-0" title="Changer d'utilisateur (Administrateur ou Accompagnateur)">
+          <span id="current-user-icon" class="shrink-0">👑</span>
+          <span id="current-user-label" class="max-w-[92px] sm:max-w-[150px] truncate">Administrateur</span>
         </button>
 
-        <button onclick="lockApplication()" id="btn-lock-app" class="flex items-center justify-center bg-white/15 hover:bg-rose-500/80 border border-white/25 w-8 h-8 rounded-xl text-xs font-bold transition" title="Verrouiller l'application">
+        <button onclick="lockApplication()" id="btn-lock-app" class="flex items-center justify-center bg-white/15 hover:bg-rose-500/80 border border-white/25 w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl text-xs font-bold transition shrink-0" title="Verrouiller l'application">
           🔒
         </button>
 
-        <button onclick="switchTab('sync')" id="sync-pill" class="flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/40 text-emerald-100 px-2.5 py-1.5 rounded-xl text-xs font-semibold hover:bg-emerald-500/30 transition" title="État de synchronisation">
-          <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <button onclick="handleSyncPillClick()" id="sync-pill" class="flex items-center gap-1 bg-emerald-500/20 border border-emerald-400/40 text-emerald-100 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-semibold hover:bg-emerald-500/30 transition shrink-0" title="État de synchronisation">
+          <span id="sync-dot" class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 animate-pulse"></span>
           <span id="sync-text" class="hidden sm:inline">En direct</span>
         </button>
       </div>
@@ -154,7 +145,7 @@
         <button onclick="switchTab('donnees')" data-tab="donnees" class="nav-btn admin-only-nav px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-sky-200 hover:text-white flex items-center gap-2 transition">
           <span>📥</span> Données & CSV
         </button>
-        <button onclick="switchTab('sync')" data-tab="sync" class="nav-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-sky-200 hover:text-white flex items-center gap-2 transition ml-auto">
+        <button onclick="switchTab('sync')" data-tab="sync" class="nav-btn admin-only-nav px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-sky-200 hover:text-white flex items-center gap-2 transition ml-auto">
           <span>📊</span> Google Sheets & Backup
         </button>
       </div>
@@ -676,7 +667,7 @@
       <span class="text-lg">📥</span>
       <span>CSV</span>
     </button>
-    <button onclick="switchTab('sync')" data-tab="sync" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl text-slate-500 font-medium text-[11px]">
+    <button onclick="switchTab('sync')" data-tab="sync" class="mobile-nav-btn admin-only-nav flex flex-col items-center justify-center py-1 px-2 rounded-xl text-slate-500 font-medium text-[11px]">
       <span class="text-lg">📊</span>
       <span>Sheets</span>
     </button>
@@ -1094,7 +1085,7 @@
         <div class="w-14 h-14 mx-auto rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center text-3xl shadow-inner">
           ⛷️
         </div>
-        <h2 class="text-xl font-black tracking-tight">SkiSchool Pro — Accès Sécurisé</h2>
+        <h2 class="text-xl font-black tracking-tight">Ski — Accès Sécurisé</h2>
         <p class="text-xs text-sky-100">Application réservée à l'équipe d'encadrement du séjour ski</p>
       </div>
 
@@ -1451,8 +1442,8 @@
     }
 
     window.switchTab = function(tabName) {
-      if (tabName === 'donnees' && !isAdminUser()) {
-        showToast("L'onglet Données & CSV est réservé à l'Administrateur", "info");
+      if ((tabName === 'donnees' || tabName === 'sync') && !isAdminUser()) {
+        showToast("Cet onglet est réservé à l'Administrateur", "info");
         tabName = 'repartition';
       }
       uiState.currentTab = tabName;
@@ -1479,14 +1470,21 @@
       renderAll();
     };
 
+    window.handleSyncPillClick = function() {
+      if (isAdminUser()) {
+        switchTab('sync');
+      } else {
+        pullFromGoogleSheets(false);
+      }
+    };
+
     window.openAuthorModal = function() {
       document.getElementById('author-name-input').value = isAdminUser() ? '' : uiState.currentUser;
       document.getElementById('author-admin-code-box').classList.add('hidden');
       document.getElementById('author-admin-code-input').value = '';
       const lockLbl = document.getElementById('author-admin-lock-label');
-      if (lockLbl) {
-        lockLbl.textContent = uiState.authRole === 'admin' ? 'Choisir →' : '🔒 Code requis';
-      }
+      if (lockLbl) lockLbl.textContent = uiState.authRole === 'admin' ? 'Choisir →' : '🔑 Code requis';
+
       const quickList = document.getElementById('author-quick-list');
       quickList.innerHTML = state.accompagnateurs
         .slice()
@@ -1497,6 +1495,21 @@
           </button>
         `).join('');
       document.getElementById('author-modal').classList.remove('hidden');
+    };
+
+    window.verifyAdminElevation = function() {
+      const entered = document.getElementById('author-admin-code-input').value.trim().toUpperCase();
+      if (entered !== getActiveAdminCode()) {
+        showToast("Code Administrateur incorrect", "error");
+        return;
+      }
+      uiState.authRole = 'admin';
+      uiState.currentUser = 'Administrateur';
+      uiState.staffShowAllGroups = false;
+      saveAuthSession('admin', entered, 'Administrateur');
+      closeModal('author-modal');
+      renderAll();
+      showToast("Mode Administrateur déverrouillé !");
     };
 
     window.selectQuickAuthor = function(name) {
@@ -1510,7 +1523,7 @@
       const currentCode = uiState.authRole === 'admin' ? getActiveAdminCode() : getActiveStaffCode();
       saveAuthSession(uiState.authRole || 'staff', currentCode, uiState.currentUser);
       closeModal('author-modal');
-      if (!isAdminUser() && uiState.currentTab === 'donnees') {
+      if (!isAdminUser() && (uiState.currentTab === 'donnees' || uiState.currentTab === 'sync')) {
         switchTab('repartition');
       } else {
         renderAll();
@@ -1518,23 +1531,10 @@
       showToast(isAdminUser() ? "Mode Administrateur activé" : `Connecté : ${uiState.currentUser}`);
     };
 
-    window.verifyAdminElevation = function() {
-      const code = document.getElementById('author-admin-code-input').value.trim().toUpperCase();
-      if (code !== getActiveAdminCode()) {
-        showToast("Code Administrateur incorrect", "error");
-        return;
-      }
-      uiState.authRole = 'admin';
-      uiState.currentUser = 'Administrateur';
-      saveAuthSession('admin', code, 'Administrateur');
-      closeModal('author-modal');
-      renderAll();
-      showToast("Mode Administrateur déverrouillé !");
-    };
-
     window.saveAuthorName = function() {
       const val = document.getElementById('author-name-input').value.trim();
-      selectQuickAuthor(val || (uiState.authRole === 'admin' ? 'Administrateur' : uiState.currentUser));
+      if (!val) return;
+      selectQuickAuthor(val);
     };
 
     window.toggleStaffShowAllGroups = function() {
@@ -1591,8 +1591,8 @@
           accompagnateurs: state.accompagnateurs,
           groupTemplates: state.groupTemplates,
           daySlots: state.daySlots,
-          staffAccessCode: getActiveStaffCode(),
-          adminAccessCode: getActiveAdminCode(),
+          staffAccessCode: state.staffAccessCode,
+          adminAccessCode: state.adminAccessCode,
           updatedAt: Date.now()
         }).catch(err => console.warn("Erreur écriture Firestore:", err));
       }
@@ -1635,7 +1635,6 @@
             if (data.adminAccessCode) state.adminAccessCode = data.adminAccessCode;
             initDefaultSeedIfEmpty();
             saveLocalBackup();
-            updateLockScreenVisibility();
             renderAll();
             isRemoteUpdating = false;
           }, (err) => console.warn("Erreur snapshot Firestore:", err));
@@ -3612,6 +3611,7 @@ function getSheetData(ss, sheetName) {
       try {
         const response = await fetch(url, {
           method: 'POST',
+          redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             accessCode: getActiveStaffCode(),
@@ -3659,8 +3659,8 @@ function getSheetData(ss, sheetName) {
       if (syncText && silent) syncText.textContent = "Chargement...";
 
       try {
-        const fetchUrl = url + (url.includes('?') ? '&' : '?') + 'code=' + encodeURIComponent(getActiveStaffCode());
-        const response = await fetch(fetchUrl);
+        const fetchUrl = url + (url.includes('?') ? '&' : '?') + 'code=' + encodeURIComponent(getActiveStaffCode()) + '&t=' + Date.now();
+        const response = await fetch(fetchUrl, { method: 'GET', redirect: 'follow' });
         const resJson = await parseGoogleSheetResponse(response);
         if (resJson.status === 'ok' && resJson.data) {
           const remoteStudents = resJson.data.students || [];
@@ -3810,6 +3810,11 @@ function getSheetData(ss, sheetName) {
       } else {
         pullFromGoogleSheets(true);
       }
+      setInterval(() => {
+        if (document.visibilityState === 'visible' && !autoGSheetTimer) {
+          pullFromGoogleSheets(true);
+        }
+      }, 45000);
     });
   </script>
 </body>
