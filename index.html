@@ -1210,6 +1210,7 @@
       movingFromSlotId: null,
       copyingSlotId: null,
       selectedAccId: null,
+      selectedAccSlotId: null,
       staffShowAllGroups: false,
       currentUser: localStorage.getItem('skischool_user_name') || '',
       authRole: null
@@ -1489,6 +1490,7 @@
       }
       if (tabName === 'accompagnateurs') {
         uiState.selectedAccId = null;
+        uiState.selectedAccSlotId = null;
       }
       uiState.currentTab = tabName;
       document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
@@ -2782,6 +2784,7 @@
 
       if (!selected) {
         uiState.selectedAccId = null;
+        uiState.selectedAccSlotId = null;
         listView.classList.remove('hidden');
         detailView.classList.add('hidden');
         listEl.innerHTML = sortedAccs.map(acc => `
@@ -2799,7 +2802,87 @@
       listView.classList.add('hidden');
       detailView.classList.remove('hidden');
 
-      const assignedSlots = state.daySlots.filter(s => s.accId === selected.id || s.coAccId === selected.id);
+      const backBtn = detailView.querySelector('button');
+      const selectedSlot = uiState.selectedAccSlotId
+        ? state.daySlots.find(s => s.id === uiState.selectedAccSlotId)
+        : null;
+
+      if (selectedSlot) {
+        if (backBtn) {
+          backBtn.setAttribute('onclick', 'closeAccompagnateurSlotDetail()');
+          backBtn.innerHTML = `<span>←</span> Retour à la fiche de ${escapeHtml(selected.prenom)} ${escapeHtml(selected.nom)}`;
+        }
+        const grp = state.groupTemplates.find(g => g.id === selectedSlot.groupTemplateId) || { name: 'Groupe', color: 'blue' };
+        const colorStyle = GROUP_COLORS[grp.color] || GROUP_COLORS.blue;
+        const refAcc = state.accompagnateurs.find(a => a.id === selectedSlot.accId);
+        const coAcc = state.accompagnateurs.find(a => a.id === selectedSlot.coAccId);
+        const slotStudents = (selectedSlot.studentIds || [])
+          .map(id => state.students.find(s => s.id === id))
+          .filter(Boolean)
+          .sort((a, b) => a.nom.localeCompare(b.nom) || a.prenom.localeCompare(b.prenom));
+
+        detailEl.innerHTML = `
+          <div class="space-y-4">
+            <div class="${colorStyle.header} rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider opacity-90">${escapeHtml(selectedSlot.day)}</div>
+                <h3 class="text-xl sm:text-2xl font-extrabold flex items-center gap-2 flex-wrap mt-0.5">
+                  <span>${escapeHtml(grp.name)}</span>
+                  ${selectedSlot.isEsf ? '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-red-600 text-white border border-amber-300 rounded-lg text-xs font-black shadow-sm">⛷️ ESF</span>' : ''}
+                </h3>
+                <div class="text-xs sm:text-sm opacity-95 mt-1">
+                  ${refAcc ? `🦺 Réf. : <strong>${escapeHtml(refAcc.prenom)} ${escapeHtml(refAcc.nom)}</strong>` : '🦺 Sans référent'}
+                  ${coAcc ? ` • Co-acc. : <strong>${escapeHtml(coAcc.prenom)} ${escapeHtml(coAcc.nom)}</strong>` : ''}
+                </div>
+                ${selectedSlot.note ? `<div class="text-xs opacity-90 mt-1">📍 ${escapeHtml(selectedSlot.note)}</div>` : ''}
+              </div>
+              <div class="flex flex-col items-center justify-center rounded-xl bg-black/25 border border-white/25 px-4 py-2 min-w-[74px]">
+                <span class="text-2xl sm:text-3xl font-black leading-none">${slotStudents.length}</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider opacity-90 mt-0.5">${slotStudents.length > 1 ? 'élèves' : 'élève'}</span>
+              </div>
+            </div>
+
+            <div class="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
+              ${slotStudents.length === 0
+                ? `<div class="p-6 text-center text-xs sm:text-sm text-slate-400">Aucun élève affecté dans ce groupe ce jour.</div>`
+                : slotStudents.map(st => {
+                    const lvl = SKI_LEVELS[st.niveau] || SKI_LEVELS[1];
+                    const hasMed = Boolean((st.medical && st.medical.trim()) || (st.notes && st.notes.length > 0));
+                    return `
+                      <div onclick="openStudentDetailModal('${st.id}')" class="flex items-center justify-between gap-3 p-3 sm:p-3.5 bg-white hover:bg-slate-50 cursor-pointer transition">
+                        <div class="flex items-center gap-3 min-w-0 flex-1">
+                          ${getStudentAvatarHtml(st, 'w-11 h-11 sm:w-12 sm:h-12 text-xs sm:text-sm')}
+                          <div class="min-w-0 flex-1">
+                            <div class="text-sm sm:text-base font-extrabold text-slate-900 truncate flex items-center gap-1.5">
+                              <span>${escapeHtml(st.nom)} ${escapeHtml(st.prenom)}</span>
+                              ${hasMed ? '<span class="text-rose-600 shrink-0" title="Alerte médicale">🏥</span>' : ''}
+                            </div>
+                            <div class="flex items-center gap-2 mt-1 flex-wrap">
+                              <span class="text-xs font-bold text-slate-600">${escapeHtml(st.classe)}</span>
+                              <span class="text-[11px] font-bold px-2 py-0.5 rounded border ${lvl.badge}">Niv ${st.niveau}</span>
+                              ${st.dateNaissance ? `<span class="text-xs font-semibold text-slate-700">${escapeHtml(formatDateDDMMYYYY(st.dateNaissance))}</span>` : ''}
+                            </div>
+                          </div>
+                        </div>
+                        <span class="text-xs font-bold text-alpine-700 shrink-0">Fiche →</span>
+                      </div>
+                    `;
+                  }).join('')
+              }
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (backBtn) {
+        backBtn.setAttribute('onclick', 'closeAccompagnateurDetail()');
+        backBtn.innerHTML = `<span>←</span> Retour aux accompagnateurs`;
+      }
+
+      const assignedSlots = state.daySlots
+        .filter(s => s.accId === selected.id || s.coAccId === selected.id)
+        .sort((a, b) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day));
       detailEl.innerHTML = `
         <div class="space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
@@ -2822,7 +2905,7 @@
                   const grp = state.groupTemplates.find(g => g.id === s.groupTemplateId);
                   const role = s.accId === selected.id ? 'Référent' : 'Co-accompagnateur';
                   return `
-                    <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
+                    <div onclick="openAccompagnateurSlotDetail('${s.id}')" class="p-3 bg-slate-50 hover:bg-alpine-50/70 border border-slate-200 rounded-xl flex items-center justify-between gap-2 cursor-pointer transition">
                       <div>
                         <div class="text-sm font-extrabold text-slate-800 flex items-center gap-2 flex-wrap">
                           <span>${escapeHtml(s.day)} — ${escapeHtml(grp ? grp.name : 'Groupe')}</span>
@@ -2830,7 +2913,7 @@
                         </div>
                         <div class="text-xs text-slate-500 mt-0.5">${role} • ${(s.studentIds || []).length} élève(s)</div>
                       </div>
-                      <button type="button" onclick="selectDay('${s.day}'); switchTab('repartition');" class="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold rounded-lg">Ouvrir</button>
+                      <button type="button" onclick="event.stopPropagation(); openAccompagnateurSlotDetail('${s.id}');" class="px-3 py-1.5 bg-white border border-slate-300 hover:bg-alpine-600 hover:text-white hover:border-alpine-600 text-xs font-bold rounded-lg transition">Ouvrir</button>
                     </div>
                   `;
                 }).join('')
@@ -2840,8 +2923,19 @@
       `;
     };
 
+    window.openAccompagnateurSlotDetail = function(slotId) {
+      uiState.selectedAccSlotId = slotId;
+      renderAccompagnateursTab();
+    };
+
+    window.closeAccompagnateurSlotDetail = function() {
+      uiState.selectedAccSlotId = null;
+      renderAccompagnateursTab();
+    };
+
     window.closeAccompagnateurDetail = function() {
       uiState.selectedAccId = null;
+      uiState.selectedAccSlotId = null;
       renderAccompagnateursTab();
     };
 
@@ -2942,6 +3036,7 @@
 
     window.selectAccompagnateur = function(accId) {
       uiState.selectedAccId = accId;
+      uiState.selectedAccSlotId = null;
       renderAccompagnateursTab();
     };
 
