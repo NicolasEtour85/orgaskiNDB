@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="SkiSchool">
   <title>SkiSchool Pro — Gestion Collaborative Séjour Ski</title>
   <script>
-    // Génération dynamique du manifeste PWA avec icônes PNG réelles
+    // Génération dynamique du manifeste PWA avec icônes PNG réelles (obligatoire pour l'installation native sur Chrome Android)
     (function() {
       const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#082f49"/><circle cx="370" cy="130" r="46" fill="#fbbf24"/><path d="M40 420 L190 190 L290 320 L355 235 L472 420 Z" fill="#e0f2fe"/><path d="M190 190 L235 250 L205 275 L175 245 L145 275 Z" fill="#ffffff"/><path d="M355 235 L395 298 L365 315 L340 288 L315 312 Z" fill="#ffffff"/></svg>`;
       const svgDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
@@ -128,9 +128,13 @@
           <span id="current-user-label" class="max-w-[110px] sm:max-w-[150px] truncate">Administrateur</span>
         </button>
 
+        <button onclick="lockApplication()" id="btn-lock-app" class="flex items-center justify-center bg-white/15 hover:bg-rose-500/80 border border-white/25 w-8 h-8 rounded-xl text-xs font-bold transition" title="Verrouiller l'application">
+          🔒
+        </button>
+
         <button onclick="switchTab('sync')" id="sync-pill" class="flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/40 text-emerald-100 px-2.5 py-1.5 rounded-xl text-xs font-semibold hover:bg-emerald-500/30 transition" title="État de synchronisation">
-          <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span id="sync-text" class="hidden sm:inline">En cache</span>
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="sync-text" class="hidden sm:inline">En direct</span>
         </button>
       </div>
     </div>
@@ -163,15 +167,10 @@
   <!-- MAIN CONTENT AREA -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6">
 
-    <!-- ===================================================================== -->
-    <!-- ONGLET 1 : RÉPARTITION & TERRAIN (GROUPES & JOURS)                    -->
-    <!-- ===================================================================== -->
+    <!-- ONGLET 1 : RÉPARTITION & TERRAIN (GROUPES & JOURS) -->
     <section id="tab-repartition" class="tab-section space-y-4">
-      <!-- BARRE DE CONTRÔLE DU JOUR -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 lg:pb-0" id="days-selector">
-          <!-- Généré dynamiquement : Lundi, Mardi, Mercredi, Jeudi -->
-        </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 lg:pb-0" id="days-selector"></div>
 
         <div id="admin-day-actions" class="flex flex-wrap items-center gap-2">
           <button onclick="duplicatePreviousDay()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
@@ -228,8 +227,6 @@
 
       <!-- LAYOUT TERRAIN : PANNEAU NON AFFECTÉS + CARTES DES GROUPES -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        
-        <!-- COLONNE GAUCHE : ÉLÈVES NON AFFECTÉS CE JOUR (ADMIN UNIQUEMENT) -->
         <div id="unassigned-sidebar-col" class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
           <div class="p-3.5 bg-slate-50 border-b border-slate-200">
             <div class="flex items-center justify-between mb-2">
@@ -239,7 +236,6 @@
               <button onclick="selectAllVisibleUnassigned()" class="text-xs font-semibold text-alpine-600 hover:underline">Tout cocher</button>
             </div>
 
-            <!-- Filtres rapides -->
             <div class="space-y-2">
               <input type="text" id="unassigned-search" oninput="renderRepartition()" placeholder="Rechercher nom, prénom, classe..." class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-alpine-500">
               <div class="flex gap-2">
@@ -258,7 +254,6 @@
               </div>
             </div>
 
-            <!-- Barre d'affectation groupée -->
             <div id="bulk-assign-bar" class="hidden mt-3 p-2.5 bg-alpine-50 border border-alpine-200 rounded-xl space-y-2">
               <div class="text-xs font-bold text-alpine-900">
                 <span id="selected-unassigned-count">0</span> élève(s) sélectionné(s)
@@ -274,24 +269,16 @@
             </div>
           </div>
 
-          <!-- Liste des élèves non affectés -->
-          <div class="divide-y divide-slate-100 p-1.5 max-h-[540px] overflow-y-auto" id="unassigned-list">
-            <!-- Rempli dynamiquement -->
-          </div>
+          <div class="divide-y divide-slate-100 p-1.5 max-h-[540px] overflow-y-auto" id="unassigned-list"></div>
         </div>
 
-        <!-- COLONNE DROITE : CARTES DES GROUPES DU JOUR -->
         <div id="day-groups-col" class="lg:col-span-8">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="day-groups-grid">
-            <!-- Cartes des groupes du jour -->
-          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="day-groups-grid"></div>
         </div>
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- ONGLET 2 : FICHES ÉLÈVES & SUIVI MÉDICAL                              -->
-    <!-- ===================================================================== -->
+    <!-- ONGLET 2 : FICHES ÉLÈVES & SUIVI MÉDICAL -->
     <section id="tab-eleves" class="tab-section hidden space-y-4">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -306,7 +293,6 @@
           </div>
         </div>
 
-        <!-- Filtres de recherche -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           <input type="text" id="students-search" oninput="renderStudentsTab()" placeholder="🔍 Nom, prénom ou classe..." class="px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-alpine-500 focus:outline-none">
           
@@ -331,32 +317,23 @@
         </div>
       </div>
 
-      <!-- Grille des cartes élèves -->
-      <div id="students-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        <!-- Généré dynamiquement -->
-      </div>
+      <div id="students-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- ONGLET 3 : ANNUAIRE & HISTORIQUE ACCOMPAGNATEURS                        -->
-    <!-- ===================================================================== -->
+    <!-- ONGLET 3 : ANNUAIRE & HISTORIQUE ACCOMPAGNATEURS -->
     <section id="tab-accompagnateurs" class="tab-section hidden space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <!-- Liste des accompagnateurs -->
         <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
             <div>
               <h2 class="font-extrabold text-slate-800">Équipe d'encadrement</h2>
               <p class="text-xs text-slate-500">Sélectionnez un accompagnateur pour voir son historique</p>
             </div>
-            <button onclick="switchTab('donnees')" class="text-xs font-semibold text-alpine-600 hover:underline">+ Gérer</button>
+            <button onclick="switchTab('donnees')" class="admin-only-el text-xs font-semibold text-alpine-600 hover:underline">+ Gérer</button>
           </div>
-          <div id="accomp-directory-list" class="divide-y divide-slate-100 max-h-[600px] overflow-y-auto">
-            <!-- Liste cliquable -->
-          </div>
+          <div id="accomp-directory-list" class="divide-y divide-slate-100 max-h-[600px] overflow-y-auto"></div>
         </div>
 
-        <!-- Détail & Historique de l'accompagnateur sélectionné -->
         <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6" id="accomp-detail-panel">
           <div class="text-center py-12 text-slate-400">
             <div class="text-4xl mb-2">🦺</div>
@@ -366,12 +343,8 @@
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- ONGLET 4 : DONNÉES & ADMINISTRATION (CSV, GROUPES, ACCOMPAGNATEURS)   -->
-    <!-- ===================================================================== -->
+    <!-- ONGLET 4 : DONNÉES & ADMINISTRATION (CSV, GROUPES, ACCOMPAGNATEURS) -->
     <section id="tab-donnees" class="tab-section hidden space-y-6">
-      
-      <!-- BLOC 1 : IMPORT CSV ÉLÈVES -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-4">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
@@ -395,7 +368,6 @@
           </div>
         </div>
 
-        <!-- Légende officielle des niveaux -->
         <div class="bg-alpine-50/70 border border-alpine-100 rounded-xl p-3">
           <div class="text-xs font-bold text-alpine-900 uppercase tracking-wider mb-2">Barème officiel des niveaux de ski :</div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">
@@ -427,7 +399,6 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <!-- Upload fichier -->
           <div class="border-2 border-dashed border-slate-300 hover:border-alpine-500 rounded-2xl p-5 flex flex-col items-center justify-center text-center bg-slate-50/50 transition">
             <div class="text-3xl mb-2">📂</div>
             <p class="text-sm font-semibold text-slate-700">Importer un fichier .CSV</p>
@@ -438,7 +409,6 @@
             </label>
           </div>
 
-          <!-- Copier-coller CSV -->
           <div class="flex flex-col space-y-2">
             <label class="text-xs font-bold text-slate-700">Ou coller directement vos lignes CSV (depuis Excel / Sheets) :</label>
             <textarea id="csv-paste-area" rows="4" placeholder="DUPONT;Lucas;M;5B;3;14/05/2013;DUPONT;Marc;0611223344;DUPONT;Claire;0655667788;Asthme léger" class="w-full p-3 text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-alpine-500 focus:outline-none"></textarea>
@@ -456,7 +426,6 @@
           </div>
         </div>
 
-        <!-- PANNEAU DE RAPPROCHEMENT MANUEL DES COLONNES CSV -->
         <div id="csv-mapping-panel" class="hidden bg-sky-50/80 border-2 border-alpine-300 rounded-2xl p-4 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-alpine-200 pb-3">
             <div>
@@ -471,9 +440,7 @@
             </label>
           </div>
 
-          <div id="csv-mapping-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            <!-- Sélecteurs générés dynamiquement -->
-          </div>
+          <div id="csv-mapping-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
 
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-alpine-200">
             <button type="button" onclick="document.getElementById('csv-mapping-panel').classList.add('hidden')" class="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold rounded-xl">
@@ -490,11 +457,10 @@
           </div>
         </div>
 
-        <!-- DIAGNOSTIC DES COLONNES CSV DÉTECTÉES -->
         <div id="csv-import-diagnostic" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1.5"></div>
       </div>
 
-      <!-- BLOC 1 BIS : IMPORT PHOTOS PAR DOSSIER & RAPPROCHEMENT INTELLIGENT -->
+      <!-- IMPORT PHOTOS PAR DOSSIER & RAPPROCHEMENT INTELLIGENT -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-4">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
@@ -517,7 +483,6 @@
           </div>
         </div>
 
-        <!-- Rapport de rapprochement photo -->
         <div id="photo-import-report" class="hidden space-y-4 bg-slate-50 border border-slate-200 rounded-2xl p-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-3 text-xs sm:text-sm font-bold">
@@ -527,10 +492,8 @@
             <button onclick="document.getElementById('photo-import-report').classList.add('hidden')" class="text-xs text-slate-500 hover:text-slate-800 font-semibold">Fermer le rapport ✕</button>
           </div>
 
-          <!-- Miniatures associées -->
           <div id="photo-matched-preview" class="flex flex-wrap gap-2"></div>
 
-          <!-- Fichiers non reconnus avec association manuelle -->
           <div id="photo-unmatched-container" class="hidden space-y-2 border-t border-slate-200 pt-3">
             <div class="text-xs font-bold text-amber-900">Fichiers non reconnus automatiquement — Associer manuellement à un élève :</div>
             <div id="photo-unmatched-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-72 overflow-y-auto"></div>
@@ -538,10 +501,8 @@
         </div>
       </div>
 
-      <!-- BLOC 2 & 3 : ACCOMPAGNATEURS ET NOMS DE GROUPES -->
+      <!-- ACCOMPAGNATEURS ET NOMS DE GROUPES -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        
-        <!-- GESTION DES ACCOMPAGNATEURS -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-4">
           <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
             <span>🦺</span> Accompagnateurs (<span id="admin-acc-count">0</span>)
@@ -558,12 +519,9 @@
             </div>
           </form>
 
-          <div id="admin-acc-list" class="divide-y divide-slate-100 max-h-80 overflow-y-auto border border-slate-100 rounded-xl">
-            <!-- Liste accompagnateurs -->
-          </div>
+          <div id="admin-acc-list" class="divide-y divide-slate-100 max-h-80 overflow-y-auto border border-slate-100 rounded-xl"></div>
         </div>
 
-        <!-- GESTION DES NOMS DE GROUPES -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-4">
           <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
             <span>🚩</span> Noms des Groupes (<span id="admin-groups-count">0</span>)
@@ -585,16 +543,12 @@
             </button>
           </form>
 
-          <div id="admin-groups-list" class="divide-y divide-slate-100 max-h-80 overflow-y-auto border border-slate-100 rounded-xl">
-            <!-- Liste groupes -->
-          </div>
+          <div id="admin-groups-list" class="divide-y divide-slate-100 max-h-80 overflow-y-auto border border-slate-100 rounded-xl"></div>
         </div>
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- ONGLET 5 : GOOGLE SHEETS SYNC & SAUVEGARDE                            -->
-    <!-- ===================================================================== -->
+    <!-- ONGLET 5 : GOOGLE SHEETS SYNC & SAUVEGARDE -->
     <section id="tab-sync" class="tab-section hidden space-y-6">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
@@ -603,12 +557,39 @@
               <span>📊</span> Synchronisation Google Sheets & Export
             </h2>
             <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Vos données et votre profil restent enregistrés localement sur cet appareil pour un démarrage instantané. La mise à jour avec Google Sheets s'effectue silencieusement en arrière-plan.
+              Les modifications sont automatiquement sauvegardées vers votre Google Sheet après chaque action. Vous pouvez aussi forcer un envoi ou recharger depuis le fichier.
             </p>
           </div>
           <div class="flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700">
             <span>ID Session :</span>
             <code id="display-app-id" class="font-mono text-alpine-700">default</code>
+          </div>
+        </div>
+
+        <!-- CONFIGURATION DES CODES D'ACCÈS (ADMIN UNIQUEMENT) -->
+        <div class="admin-only-el bg-amber-50/80 border border-amber-200 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-amber-950 flex items-center gap-1.5">
+                <span>🔐</span> Contrôle d'accès & Codes secrets du séjour
+              </h3>
+              <p class="text-xs text-amber-900 mt-0.5">
+                Protège l'ouverture de l'application sur GitHub Pages. Partagez uniquement le <strong>Code Accompagnateurs</strong> à l'équipe terrain.
+              </p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+            <div>
+              <label class="block text-[11px] font-bold text-amber-950 uppercase mb-1">Code Accompagnateurs</label>
+              <input type="text" id="security-staff-code-input" placeholder="Ex: SKI2026" class="w-full px-3 py-2 text-sm font-mono font-bold bg-white border border-amber-300 rounded-xl uppercase">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-amber-950 uppercase mb-1">Code Administrateur</label>
+              <input type="text" id="security-admin-code-input" placeholder="Ex: ADMIN2026" class="w-full px-3 py-2 text-sm font-mono font-bold bg-white border border-amber-300 rounded-xl uppercase">
+            </div>
+            <button type="button" onclick="saveSecurityCodes()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition">
+              💾 Enregistrer les codes
+            </button>
           </div>
         </div>
 
@@ -644,7 +625,15 @@
             </button>
           </div>
 
-          <!-- Code Google Apps Script prêt à copier -->
+          <div class="bg-white/80 border border-emerald-200 rounded-xl p-3 text-xs text-slate-700 space-y-1">
+            <div class="font-extrabold text-emerald-950">💡 En cas d'erreur « Autorisation requise » sur Google Sheets :</div>
+            <p>Dans votre éditeur Google Apps Script, cliquez sur <strong>Déployer &gt; Gérer les déploiements &gt; Modifier (crayon ✏️)</strong>, choisissez <strong>Nouvelle version</strong>, puis vérifiez impérativement :</p>
+            <ul class="list-disc pl-5 font-semibold text-slate-800">
+              <li>Exécuter en tant que : <strong>Moi (votre adresse Google)</strong></li>
+              <li>Qui a accès : <strong>Tout le monde</strong> (et non « Uniquement moi »)</li>
+            </ul>
+          </div>
+
           <div id="apps-script-box" class="hidden pt-3 space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-slate-700">1. Créez un Google Sheet &gt; Extensions &gt; Apps Script &gt; Collez ce code &gt; Déployer (Application Web, accès : Tout le monde) :</span>
@@ -693,16 +682,11 @@
     </button>
   </nav>
 
-  <!-- ======================================================================= -->
-  <!-- MODALES (FICHE ÉLÈVE, CRÉATION GROUPE DU JOUR, DÉPLACEMENT, ETC.)       -->
-  <!-- ======================================================================= -->
-
-  <!-- MODALE 1 : FICHE DÉTAILLÉE ÉLÈVE (IDENTITÉ + RESPONSABLES + MÉDICAL + HISTORIQUE) -->
+  <!-- MODALE 1 : FICHE DÉTAILLÉE ÉLÈVE -->
   <div id="student-detail-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden">
       <div class="p-4 sm:p-5 bg-gradient-to-r from-alpine-800 to-alpine-600 text-white flex items-start justify-between gap-3">
         <div class="flex items-center gap-3.5 min-w-0">
-          <!-- Photo grand format + bouton changement individuel -->
           <div class="relative shrink-0 group">
             <div id="modal-st-avatar-box" onclick="openPhotoLightbox()" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/15 border-2 border-white/40 overflow-hidden flex items-center justify-center text-xl font-extrabold shadow-md cursor-pointer hover:scale-105 transition" title="Cliquer pour agrandir la photo">
               --
@@ -729,7 +713,6 @@
       </div>
 
       <div class="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1">
-        <!-- Date de naissance -->
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
           <div class="flex-1">
             <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Date de naissance</label>
@@ -740,7 +723,6 @@
           </button>
         </div>
 
-        <!-- Responsables légaux (Contacts d'urgence pistes) -->
         <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-3.5 space-y-3">
           <div class="flex items-center justify-between">
             <h4 class="text-sm font-extrabold text-alpine-900 flex items-center gap-1.5">
@@ -749,7 +731,6 @@
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <!-- Responsable 1 -->
             <div class="bg-white p-3 rounded-xl border border-sky-100 space-y-2">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-extrabold text-alpine-800 uppercase">Responsable 1</span>
@@ -764,7 +745,6 @@
               <input type="tel" id="modal-resp1-tel" oninput="refreshModalGuardianCallButtons()" placeholder="Téléphone (ex: 06 12 34 56 78)" class="w-full px-2.5 py-1.5 text-xs font-mono border border-slate-300 rounded-lg">
             </div>
 
-            <!-- Responsable 2 -->
             <div class="bg-white p-3 rounded-xl border border-sky-100 space-y-2">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-extrabold text-alpine-800 uppercase">Responsable 2</span>
@@ -781,7 +761,6 @@
           </div>
         </div>
 
-        <!-- Modification rapide du niveau de ski -->
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
           <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Niveau de ski actuel (modifiable si progression)</label>
           <select id="modal-st-level-select" onchange="updateStudentLevelFromModal()" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl font-semibold text-slate-800">
@@ -794,7 +773,6 @@
           </select>
         </div>
 
-        <!-- Informations médicales & Notes terrain -->
         <div class="bg-rose-50/60 border border-rose-200 rounded-xl p-3.5 space-y-3">
           <div class="flex items-center justify-between">
             <h4 class="text-sm font-extrabold text-rose-900 flex items-center gap-1.5">
@@ -812,7 +790,6 @@
             </div>
           </div>
 
-          <!-- Ajout d'une note horodatée par un accompagnateur -->
           <div class="border-t border-rose-200/80 pt-3 space-y-2">
             <label class="block text-xs font-semibold text-slate-700">Ajouter une observation terrain (bobo, fatigue, matériel, comportement...)</label>
             <div class="flex gap-2">
@@ -821,21 +798,16 @@
                 + Note
               </button>
             </div>
-            <div id="modal-st-notes-list" class="space-y-1.5 max-h-36 overflow-y-auto">
-              <!-- Notes horodatées -->
-            </div>
+            <div id="modal-st-notes-list" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
           </div>
         </div>
 
-        <!-- Historique complet de ski -->
         <div class="space-y-2">
           <h4 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
             <span>🕒</span> Historique de ski (Groupes & Accompagnateurs)
           </h4>
           <p class="text-xs text-slate-500">Trace automatiquement chaque affectation et chaque changement de groupe en cours de journée.</p>
-          <div id="modal-st-history" class="border border-slate-200 rounded-xl divide-y divide-slate-100 bg-slate-50/50 max-h-56 overflow-y-auto">
-            <!-- Historique chronologique -->
-          </div>
+          <div id="modal-st-history" class="border border-slate-200 rounded-xl divide-y divide-slate-100 bg-slate-50/50 max-h-56 overflow-y-auto"></div>
         </div>
       </div>
 
@@ -856,15 +828,11 @@
         <input type="hidden" id="slot-edit-id">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Nom du groupe</label>
-          <select id="slot-group-select" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl bg-white font-semibold">
-            <!-- Rempli avec groupTemplates -->
-          </select>
+          <select id="slot-group-select" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl bg-white font-semibold"></select>
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Accompagnateur référent</label>
-          <select id="slot-acc-select" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl bg-white font-semibold">
-            <!-- Rempli avec accompagnateurs -->
-          </select>
+          <select id="slot-acc-select" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl bg-white font-semibold"></select>
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Co-accompagnateur (optionnel)</label>
@@ -904,9 +872,7 @@
         </p>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Nouveau groupe de destination :</label>
-          <select id="move-target-slot-select" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl bg-white font-semibold">
-            <!-- Groupes disponibles ce jour -->
-          </select>
+          <select id="move-target-slot-select" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl bg-white font-semibold"></select>
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Motif du changement (optionnel)</label>
@@ -965,25 +931,19 @@
       </div>
 
       <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
-        <!-- Ajout rapide d'un élève à l'infirmerie -->
         <div class="bg-red-50/70 border border-red-200 rounded-xl p-3 space-y-2">
           <label class="block text-xs font-extrabold text-red-950">➕ Placer un élève à l'infirmerie ce jour :</label>
           <div class="flex gap-2">
-            <select id="infirmerie-add-student-select" class="flex-1 px-2.5 py-2 text-xs bg-white border border-red-300 rounded-xl font-semibold text-slate-800">
-              <!-- Rempli dynamiquement -->
-            </select>
+            <select id="infirmerie-add-student-select" class="flex-1 px-2.5 py-2 text-xs bg-white border border-red-300 rounded-xl font-semibold text-slate-800"></select>
             <button type="button" onclick="quickAddStudentToInfirmerie()" class="px-3.5 py-2 bg-red-700 hover:bg-red-800 text-white text-xs font-bold rounded-xl shrink-0 transition">
               Ajouter
             </button>
           </div>
         </div>
 
-        <!-- Liste des élèves actuellement à l'infirmerie -->
         <div class="space-y-2">
           <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Élèves présents à l'infirmerie (<span id="infirmerie-modal-count">0</span>) :</div>
-          <div id="infirmerie-modal-list" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
-            <!-- Rempli dynamiquement -->
-          </div>
+          <div id="infirmerie-modal-list" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden"></div>
         </div>
       </div>
 
@@ -1079,8 +1039,16 @@
         
         <button type="button" onclick="selectQuickAuthor('Administrateur')" class="w-full p-3 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-xs font-extrabold flex items-center justify-between transition">
           <span class="flex items-center gap-2"><span>👑</span> Administrateur (Accès complet : CSV, Groupes, Équipe)</span>
-          <span>Choisir →</span>
+          <span id="author-admin-lock-label">Choisir →</span>
         </button>
+
+        <div id="author-admin-code-box" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-2">
+          <label class="block text-xs font-extrabold text-amber-950">🔑 Code Administrateur requis pour basculer :</label>
+          <div class="flex gap-2">
+            <input type="password" id="author-admin-code-input" placeholder="Code Admin" class="flex-1 px-3 py-1.5 text-sm font-mono bg-white border border-amber-300 rounded-lg uppercase">
+            <button type="button" onclick="verifyAdminElevation()" class="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg">Valider</button>
+          </div>
+        </div>
 
         <div class="border-t border-slate-100 pt-2">
           <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Accompagnateurs :</div>
@@ -1098,7 +1066,7 @@
     </div>
   </div>
 
-  <!-- MODALE DE CONFIRMATION GÉNÉRIQUE (REMPLACE CONFIRM()) -->
+  <!-- MODALE DE CONFIRMATION GÉNÉRIQUE -->
   <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 space-y-4">
       <h3 id="confirm-title" class="font-extrabold text-slate-900 text-base">Confirmation</h3>
@@ -1106,43 +1074,6 @@
       <div class="flex justify-end gap-2">
         <button onclick="closeModal('confirm-modal')" class="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl">Annuler</button>
         <button id="confirm-yes-btn" class="px-4 py-2 bg-rose-600 text-white text-xs font-bold rounded-xl">Confirmer</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODALE D'INSTALLATION MOBILE (ANDROID / IPHONE / NAVIGATEUR INTÉGRÉ) -->
-  <div id="install-guide-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
-      <div class="p-4 bg-alpine-900 text-white flex items-center justify-between">
-        <h3 class="font-extrabold text-base flex items-center gap-2">📲 Installer SkiSchool sur votre téléphone</h3>
-        <button type="button" onclick="closeModal('install-guide-modal')" class="font-bold text-white/80 hover:text-white">✕</button>
-      </div>
-      <div class="p-4 sm:p-5 space-y-4 text-xs sm:text-sm text-slate-700">
-        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-amber-950 space-y-1">
-          <div class="font-extrabold">⚠️ Pourquoi Android affiche parfois « Ajouter à l'écran d'accueil » ?</div>
-          <p class="text-xs leading-relaxed">
-            1. Si vous avez ouvert le lien depuis <strong>WhatsApp, Gmail ou Drive</strong>, vous êtes dans un mini-navigateur intégré qui bloque l'installation.<br>
-            2. Si le fichier est ouvert en local (<code class="bg-amber-100 px-1 rounded">file://</code>) ou dans un aperçu iframe, Android crée un raccourci web plein écran.
-          </p>
-        </div>
-
-        <div class="space-y-2.5">
-          <div class="font-extrabold text-slate-900">✅ Marche à suivre sur Android :</div>
-          <ol class="list-decimal pl-5 space-y-1.5 text-xs">
-            <li>Appuyez sur les <strong>3 points (⋮)</strong> en haut à droite de votre écran.</li>
-            <li>Si vous voyez <strong>« Ouvrir dans Chrome »</strong>, appuyez dessus d'abord.</li>
-            <li>Dans <strong>Google Chrome</strong>, appuyez sur <strong>(⋮)</strong> puis sur <strong>« Installer l'application »</strong> (ou <em>Ajouter à l'écran d'accueil</em> — grâce au mode <code class="bg-slate-100 px-1 rounded">standalone</code>, l'icône s'ouvrira comme une vraie application sans barre d'adresse).</li>
-          </ol>
-        </div>
-
-        <div class="pt-2 border-t border-slate-100 flex flex-wrap justify-between items-center gap-2">
-          <button type="button" onclick="copyCurrentPageUrl()" class="px-3.5 py-2 bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold rounded-xl">
-            📋 Copier le lien pour Chrome
-          </button>
-          <button type="button" onclick="closeModal('install-guide-modal')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl">
-            Fermer
-          </button>
-        </div>
       </div>
     </div>
   </div>
@@ -1156,13 +1087,52 @@
     </div>
   </div>
 
-  <!-- ======================================================================= -->
+  <!-- ÉCRAN DE VERROUILLAGE ACCÈS ACCOMPAGNATEURS / ADMIN -->
+  <div id="app-lock-screen" class="fixed inset-0 bg-gradient-to-br from-alpine-900 via-alpine-800 to-slate-900 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-white/20">
+      <div class="p-6 bg-gradient-to-r from-alpine-900 to-alpine-700 text-white text-center space-y-2">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center text-3xl shadow-inner">
+          ⛷️
+        </div>
+        <h2 class="text-xl font-black tracking-tight">SkiSchool Pro — Accès Sécurisé</h2>
+        <p class="text-xs text-sky-100">Application réservée à l'équipe d'encadrement du séjour ski</p>
+      </div>
+
+      <form onsubmit="submitLockScreen(event)" class="p-5 sm:p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-1.5">
+            1. Votre profil (Accompagnateur ou Admin)
+          </label>
+          <select id="lock-user-select" class="w-full px-3.5 py-2.5 text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:bg-white focus:ring-2 focus:ring-alpine-500 focus:outline-none">
+            <option value="">-- Choisir mon nom --</option>
+          </select>
+          <input type="text" id="lock-user-custom" placeholder="Ou saisissez votre Prénom Nom si absent de la liste" class="mt-2 w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-alpine-500 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-1.5">
+            2. Code secret du séjour
+          </label>
+          <input type="password" id="lock-code-input" required autocomplete="current-password" placeholder="Saisissez le code fourni (ex: SKI2026)" class="w-full px-3.5 py-3 text-base font-mono font-bold tracking-widest uppercase bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:bg-white focus:ring-2 focus:ring-alpine-500 focus:outline-none">
+          <p id="lock-error-msg" class="hidden text-xs font-bold text-rose-600 mt-1.5">❌ Code d'accès incorrect. Vérifiez auprès du responsable du séjour.</p>
+        </div>
+
+        <button type="submit" class="w-full py-3 bg-alpine-600 hover:bg-alpine-700 text-white text-sm font-extrabold rounded-xl shadow-md transition flex items-center justify-center gap-2">
+          <span>🔓</span> Déverrouiller l'application
+        </button>
+
+        <p class="text-[11px] text-center text-slate-400">
+          Votre session restera mémorisée sur cet appareil pendant tout le séjour.
+        </p>
+      </form>
+    </div>
+  </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // --- CONSTANTES & RÉFÉRENTIELS ---
     const SKI_LEVELS = {
       1: { label: "Je ne suis jamais allé au ski et j'ai un peu peur", short: "Niv 1 • Débutant (peur)", badge: "bg-slate-200 text-slate-800 border-slate-300" },
       2: { label: "Je n'y suis jamais allé mais je n'ai pas peur", short: "Niv 2 • Débutant (confiant)", badge: "bg-slate-600 text-white border-slate-700" },
@@ -1184,123 +1154,20 @@
 
     const DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi"];
     const DEFAULT_GSHEET_URL = "https://script.google.com/macros/s/AKfycbypo7J_KJqnHzZZ41vIfnWLsUHXbw35oN3vV6a9k0cIQvUtkl9ximhELf8UhVYQyV8pKQ/exec";
+    const DEFAULT_STAFF_CODE = "SKI2026";
+    const DEFAULT_ADMIN_CODE = "ADMIN2026";
+    const AUTH_SESSION_KEY = "skischool_auth_session_v1";
+    const STORAGE_KEY = 'skischool_terrain_state_v1';
 
-    // --- ÉTAT GLOBAL DE L'APPLICATION ---
     let state = {
       students: [],
       accompagnateurs: [],
       groupTemplates: [],
       daySlots: [],
-      gsheetUrl: DEFAULT_GSHEET_URL
+      gsheetUrl: DEFAULT_GSHEET_URL,
+      staffAccessCode: DEFAULT_STAFF_CODE,
+      adminAccessCode: DEFAULT_ADMIN_CODE
     };
-
-    // --- STOCKAGE MULTI-COUCHES (INDEXEDDB + LOCALSTORAGE + WINDOW.NAME + URL) ---
-    // Garantit la persistance même dans un iframe Google Sites où localStorage est parfois limité ou isolé
-    const STORAGE_KEY = 'skischool_terrain_state_v2';
-    const USER_STORAGE_KEY = 'skischool_user_name_v2';
-    const IDB_NAME = 'SkiSchoolPersistentDB';
-    const IDB_STORE = 'kv';
-
-    function openPersistentIDB() {
-      return new Promise((resolve) => {
-        if (!window.indexedDB) return resolve(null);
-        try {
-          const req = indexedDB.open(IDB_NAME, 1);
-          req.onupgradeneeded = () => {
-            const dbInst = req.result;
-            if (!dbInst.objectStoreNames.contains(IDB_STORE)) {
-              dbInst.createObjectStore(IDB_STORE);
-            }
-          };
-          req.onsuccess = () => resolve(req.result);
-          req.onerror = () => resolve(null);
-        } catch (e) {
-          resolve(null);
-        }
-      });
-    }
-
-    async function idbGet(key) {
-      const idb = await openPersistentIDB();
-      if (!idb) return null;
-      return new Promise((resolve) => {
-        try {
-          const tx = idb.transaction(IDB_STORE, 'readonly');
-          const req = tx.objectStore(IDB_STORE).get(key);
-          req.onsuccess = () => resolve(req.result ?? null);
-          req.onerror = () => resolve(null);
-        } catch (e) {
-          resolve(null);
-        }
-      });
-    }
-
-    async function idbSet(key, value) {
-      const idb = await openPersistentIDB();
-      if (!idb) return;
-      return new Promise((resolve) => {
-        try {
-          const tx = idb.transaction(IDB_STORE, 'readwrite');
-          tx.objectStore(IDB_STORE).put(value, key);
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => resolve();
-        } catch (e) {
-          resolve();
-        }
-      });
-    }
-
-    function readWindowNameStore() {
-      try {
-        if (window.name && window.name.startsWith('SKISCHOOL_CACHE:')) {
-          return JSON.parse(window.name.slice('SKISCHOOL_CACHE:'.length));
-        }
-      } catch (e) {}
-      return {};
-    }
-
-    function writeWindowNameStore(patch) {
-      try {
-        const cur = readWindowNameStore();
-        window.name = 'SKISCHOOL_CACHE:' + JSON.stringify({ ...cur, ...patch });
-      } catch (e) {}
-    }
-
-    function getInitialSavedUser() {
-      try {
-        const urlParams = new URLSearchParams(window.location.search);
-        const fromUrl = urlParams.get('user');
-        if (fromUrl && fromUrl.trim()) return fromUrl.trim();
-      } catch (e) {}
-
-      try {
-        const fromLs = localStorage.getItem(USER_STORAGE_KEY) || localStorage.getItem('skischool_user_name');
-        if (fromLs && fromLs.trim()) return fromLs.trim();
-      } catch (e) {}
-
-      const fromWin = readWindowNameStore().user;
-      if (fromWin && String(fromWin).trim()) return String(fromWin).trim();
-
-      return 'Administrateur';
-    }
-
-    function persistCurrentUser(userName) {
-      try {
-        localStorage.setItem(USER_STORAGE_KEY, userName);
-        localStorage.setItem('skischool_user_name', userName);
-      } catch (e) {}
-      writeWindowNameStore({ user: userName });
-      idbSet(USER_STORAGE_KEY, userName);
-      try {
-        const url = new URL(window.location.href);
-        if (userName && userName !== 'Administrateur') {
-          url.searchParams.set('user', userName);
-        } else {
-          url.searchParams.delete('user');
-        }
-        window.history.replaceState({}, '', url.toString());
-      } catch (e) {}
-    }
 
     let uiState = {
       currentTab: 'repartition',
@@ -1312,12 +1179,158 @@
       copyingSlotId: null,
       selectedAccId: null,
       staffShowAllGroups: false,
-      currentUser: getInitialSavedUser()
+      currentUser: localStorage.getItem('skischool_user_name') || '',
+      authRole: null
     };
 
-    function isAdminUser() {
-      return normalizeKey(uiState.currentUser) === 'administrateur';
+    let unmatchedPhotoBuffer = [];
+    let csvMappingBuffer = null;
+    let db = null;
+    let isRemoteUpdating = false;
+    let autoGSheetTimer = null;
+
+    function isAppUnlocked() {
+      return uiState.authRole === 'staff' || uiState.authRole === 'admin';
     }
+
+    function isAdminUser() {
+      return uiState.authRole === 'admin' && normalizeKey(uiState.currentUser) === 'administrateur';
+    }
+
+    function getActiveStaffCode() {
+      return (state.staffAccessCode || DEFAULT_STAFF_CODE).trim().toUpperCase();
+    }
+
+    function getActiveAdminCode() {
+      return (state.adminAccessCode || DEFAULT_ADMIN_CODE).trim().toUpperCase();
+    }
+
+    function restoreAuthSession() {
+      try {
+        const raw = localStorage.getItem(AUTH_SESSION_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        const savedCode = (parsed.code || '').trim().toUpperCase();
+        if (parsed.role === 'admin' && savedCode === getActiveAdminCode()) {
+          uiState.authRole = 'admin';
+          if (parsed.user) uiState.currentUser = parsed.user;
+          return true;
+        }
+        if (parsed.role === 'staff' && (savedCode === getActiveStaffCode() || savedCode === getActiveAdminCode())) {
+          uiState.authRole = 'staff';
+          if (parsed.user && normalizeKey(parsed.user) !== 'administrateur') {
+            uiState.currentUser = parsed.user;
+          }
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    function saveAuthSession(role, code, user) {
+      try {
+        localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({ role, code, user }));
+        localStorage.setItem('skischool_user_name', user);
+      } catch (e) {}
+    }
+
+    function populateLockScreenProfiles() {
+      const sel = document.getElementById('lock-user-select');
+      if (!sel) return;
+      const savedUser = uiState.currentUser || localStorage.getItem('skischool_user_name') || '';
+      const sortedAccs = state.accompagnateurs.slice().sort((a, b) => a.nom.localeCompare(b.nom));
+      sel.innerHTML = `<option value="">-- Choisir mon profil --</option>` +
+        sortedAccs.map(a => {
+          const full = `${a.prenom} ${a.nom}`;
+          return `<option value="${escapeHtml(full)}" ${normalizeKey(full) === normalizeKey(savedUser) ? 'selected' : ''}>🦺 ${escapeHtml(full)}</option>`;
+        }).join('') +
+        `<option value="Administrateur" ${normalizeKey(savedUser) === 'administrateur' ? 'selected' : ''}>👑 Administrateur</option>`;
+    }
+
+    function updateLockScreenVisibility() {
+      const lockEl = document.getElementById('app-lock-screen');
+      if (!lockEl) return;
+      if (isAppUnlocked()) {
+        lockEl.classList.add('hidden');
+      } else {
+        populateLockScreenProfiles();
+        lockEl.classList.remove('hidden');
+      }
+    }
+
+    window.submitLockScreen = function(e) {
+      e.preventDefault();
+      const selUser = document.getElementById('lock-user-select').value.trim();
+      const customUser = document.getElementById('lock-user-custom').value.trim();
+      const enteredCode = document.getElementById('lock-code-input').value.trim().toUpperCase();
+      const errEl = document.getElementById('lock-error-msg');
+
+      const staffCode = getActiveStaffCode();
+      const adminCode = getActiveAdminCode();
+
+      let role = null;
+      if (enteredCode === adminCode) {
+        role = 'admin';
+      } else if (enteredCode === staffCode) {
+        role = 'staff';
+      }
+
+      if (!role) {
+        errEl.textContent = "❌ Code d'accès incorrect. Vérifiez auprès du responsable du séjour.";
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      let chosenUser = customUser || selUser;
+      if (!chosenUser) {
+        chosenUser = role === 'admin' ? 'Administrateur' : 'Accompagnateur';
+      }
+
+      if (normalizeKey(chosenUser) === 'administrateur' && role !== 'admin') {
+        errEl.textContent = "❌ Le profil Administrateur nécessite le code Administrateur.";
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      document.getElementById('lock-code-input').value = '';
+      uiState.authRole = role;
+      uiState.currentUser = chosenUser;
+      uiState.staffShowAllGroups = false;
+      saveAuthSession(role, enteredCode, chosenUser);
+
+      updateLockScreenVisibility();
+      renderAll();
+      initRealtimeSync();
+      pullFromGoogleSheets(true);
+      showToast(`Bienvenue ${chosenUser} !`);
+    };
+
+    window.lockApplication = function() {
+      uiState.authRole = null;
+      try { localStorage.removeItem(AUTH_SESSION_KEY); } catch (e) {}
+      updateLockScreenVisibility();
+      showToast("Application verrouillée", "info");
+    };
+
+    window.saveSecurityCodes = function() {
+      if (!isAdminUser()) return;
+      const newStaff = document.getElementById('security-staff-code-input').value.trim().toUpperCase();
+      const newAdmin = document.getElementById('security-admin-code-input').value.trim().toUpperCase();
+      if (!newStaff || !newAdmin) {
+        showToast("Les deux codes doivent être renseignés", "error");
+        return;
+      }
+      if (newStaff === newAdmin) {
+        showToast("Le code Accompagnateurs et le code Administrateur doivent être différents", "error");
+        return;
+      }
+      state.staffAccessCode = newStaff;
+      state.adminAccessCode = newAdmin;
+      saveAuthSession('admin', newAdmin, uiState.currentUser);
+      persistState();
+      showToast("Codes d'accès enregistrés et synchronisés !");
+    };
 
     function getCurrentStaffMatch() {
       if (isAdminUser()) return null;
@@ -1328,56 +1341,6 @@
       ) || null;
     }
 
-    let unmatchedPhotoBuffer = [];
-    let csvMappingBuffer = null;
-    let deferredInstallPrompt = null;
-    let db = null;
-    let isRemoteUpdating = false;
-    let autoGSheetTimer = null;
-
-    // Capture de l'événement natif d'installation PWA sur Android Chrome
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
-      const btn = document.getElementById('btn-install-app');
-      if (btn) {
-        btn.classList.remove('hidden');
-        btn.classList.add('animate-bounce');
-        setTimeout(() => btn.classList.remove('animate-bounce'), 3000);
-      }
-    });
-
-    window.addEventListener('appinstalled', () => {
-      deferredInstallPrompt = null;
-      const btn = document.getElementById('btn-install-app');
-      if (btn) btn.classList.add('hidden');
-      showToast("Application SkiSchool installée sur votre appareil !");
-    });
-
-    window.triggerPwaInstall = async function() {
-      if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        const choice = await deferredInstallPrompt.userChoice;
-        if (choice && choice.outcome === 'accepted') {
-          deferredInstallPrompt = null;
-        }
-        return;
-      }
-      document.getElementById('install-guide-modal').classList.remove('hidden');
-    };
-
-    window.copyCurrentPageUrl = function() {
-      const url = window.location.href;
-      const tmp = document.createElement('input');
-      tmp.value = url;
-      document.body.appendChild(tmp);
-      tmp.select();
-      document.execCommand('copy');
-      document.body.removeChild(tmp);
-      showToast("Lien copié ! Collez-le dans Google Chrome.");
-    };
-
-    // --- FONCTIONS UTILITAIRES ---
     function uid(prefix = 'id') {
       return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
     }
@@ -1479,12 +1442,14 @@
       if (text.trim().startsWith('<')) {
         const titleMatch = text.match(/<title>(.*?)<\/title>/i);
         const detail = titleMatch ? titleMatch[1] : "Page HTML renvoyée par Google";
-        throw new Error(`Erreur Google Apps Script (${detail}). Vérifiez le déploiement ('Nouvelle version' & accès 'Tout le monde').`);
+        if (text.includes('accounts.google.com') || text.includes('ServiceLogin') || text.includes('autoris') || text.includes('Authorization')) {
+          throw new Error("Accès refusé par Google Apps Script : dans Déployer > Gérer les déploiements, réglez 'Exécuter en tant que : Moi' et 'Qui a accès : Tout le monde'.");
+        }
+        throw new Error(`Erreur Google Apps Script (${detail}). Redéployez en 'Nouvelle version' avec accès 'Tout le monde'.`);
       }
       return JSON.parse(text);
     }
 
-    // --- NAVIGATION ENTRE ONGLETS ---
     window.switchTab = function(tabName) {
       if (tabName === 'donnees' && !isAdminUser()) {
         showToast("L'onglet Données & CSV est réservé à l'Administrateur", "info");
@@ -1514,9 +1479,14 @@
       renderAll();
     };
 
-    // --- IDENTITÉ UTILISATEUR CONNECTÉ ---
     window.openAuthorModal = function() {
       document.getElementById('author-name-input').value = isAdminUser() ? '' : uiState.currentUser;
+      document.getElementById('author-admin-code-box').classList.add('hidden');
+      document.getElementById('author-admin-code-input').value = '';
+      const lockLbl = document.getElementById('author-admin-lock-label');
+      if (lockLbl) {
+        lockLbl.textContent = uiState.authRole === 'admin' ? 'Choisir →' : '🔒 Code requis';
+      }
       const quickList = document.getElementById('author-quick-list');
       quickList.innerHTML = state.accompagnateurs
         .slice()
@@ -1530,21 +1500,41 @@
     };
 
     window.selectQuickAuthor = function(name) {
+      if (normalizeKey(name) === 'administrateur' && uiState.authRole !== 'admin') {
+        document.getElementById('author-admin-code-box').classList.remove('hidden');
+        document.getElementById('author-admin-code-input').focus();
+        return;
+      }
       uiState.currentUser = name;
       uiState.staffShowAllGroups = false;
-      persistCurrentUser(uiState.currentUser);
+      const currentCode = uiState.authRole === 'admin' ? getActiveAdminCode() : getActiveStaffCode();
+      saveAuthSession(uiState.authRole || 'staff', currentCode, uiState.currentUser);
       closeModal('author-modal');
       if (!isAdminUser() && uiState.currentTab === 'donnees') {
         switchTab('repartition');
       } else {
         renderAll();
       }
-      showToast(isAdminUser() ? "Mode Administrateur activé" : `Profil mémorisé : ${uiState.currentUser}`);
+      showToast(isAdminUser() ? "Mode Administrateur activé" : `Connecté : ${uiState.currentUser}`);
+    };
+
+    window.verifyAdminElevation = function() {
+      const code = document.getElementById('author-admin-code-input').value.trim().toUpperCase();
+      if (code !== getActiveAdminCode()) {
+        showToast("Code Administrateur incorrect", "error");
+        return;
+      }
+      uiState.authRole = 'admin';
+      uiState.currentUser = 'Administrateur';
+      saveAuthSession('admin', code, 'Administrateur');
+      closeModal('author-modal');
+      renderAll();
+      showToast("Mode Administrateur déverrouillé !");
     };
 
     window.saveAuthorName = function() {
       const val = document.getElementById('author-name-input').value.trim();
-      selectQuickAuthor(val || 'Administrateur');
+      selectQuickAuthor(val || (uiState.authRole === 'admin' ? 'Administrateur' : uiState.currentUser));
     };
 
     window.toggleStaffShowAllGroups = function() {
@@ -1552,102 +1542,31 @@
       renderRepartition();
     };
 
-    // --- PERSISTANCE LOCALE (SYNCHRONE + INDEXEDDB ASYNCHRONE) ---
-    function applyStateSnapshot(parsed) {
-      if (!parsed || typeof parsed !== 'object') return false;
-      const hasData = (Array.isArray(parsed.students) && parsed.students.length > 0) ||
-                      (Array.isArray(parsed.accompagnateurs) && parsed.accompagnateurs.length > 0) ||
-                      (Array.isArray(parsed.daySlots) && parsed.daySlots.length > 0);
-      if (Array.isArray(parsed.students)) state.students = parsed.students;
-      if (Array.isArray(parsed.accompagnateurs)) state.accompagnateurs = parsed.accompagnateurs;
-      if (Array.isArray(parsed.groupTemplates)) state.groupTemplates = parsed.groupTemplates;
-      if (Array.isArray(parsed.daySlots)) state.daySlots = parsed.daySlots;
-      if (parsed.gsheetUrl) state.gsheetUrl = parsed.gsheetUrl;
-      return hasData;
-    }
-
-    function loadLocalBackupSync() {
+    function loadLocalBackup() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('skischool_terrain_state_v1');
+        const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
-          applyStateSnapshot(JSON.parse(raw));
-        } else {
-          const winCache = readWindowNameStore().state;
-          if (winCache) applyStateSnapshot(winCache);
+          const parsed = JSON.parse(raw);
+          state.students = Array.isArray(parsed.students) ? parsed.students : [];
+          state.accompagnateurs = Array.isArray(parsed.accompagnateurs) ? parsed.accompagnateurs : [];
+          state.groupTemplates = Array.isArray(parsed.groupTemplates) ? parsed.groupTemplates : [];
+          state.daySlots = Array.isArray(parsed.daySlots) ? parsed.daySlots : [];
+          state.gsheetUrl = parsed.gsheetUrl || DEFAULT_GSHEET_URL;
+          state.staffAccessCode = parsed.staffAccessCode || DEFAULT_STAFF_CODE;
+          state.adminAccessCode = parsed.adminAccessCode || DEFAULT_ADMIN_CODE;
         }
       } catch (err) {
-        console.warn("Lecture cache localStorage ignorée:", err);
+        console.warn("Lecture cache local ignorée:", err);
       }
       initDefaultSeedIfEmpty();
     }
 
-    async function hydrateFromIndexedDB() {
-      try {
-        const [savedUser, savedState] = await Promise.all([
-          idbGet(USER_STORAGE_KEY),
-          idbGet(STORAGE_KEY)
-        ]);
-
-        let needsRender = false;
-
-        if (savedUser && typeof savedUser === 'string' && savedUser.trim() && uiState.currentUser === 'Administrateur') {
-          uiState.currentUser = savedUser.trim();
-          persistCurrentUser(uiState.currentUser);
-          needsRender = true;
-        }
-
-        if (savedState && typeof savedState === 'object') {
-          const hadStudentsBefore = state.students.length;
-          const restored = applyStateSnapshot(savedState);
-          if (restored && (hadStudentsBefore === 0 || state.students.length >= hadStudentsBefore)) {
-            initDefaultSeedIfEmpty();
-            needsRender = true;
-          }
-        }
-
-        if (needsRender) {
-          renderAll();
-        }
-      } catch (e) {
-        console.warn("Hydratation IndexedDB ignorée:", e);
-      }
-    }
-
     function saveLocalBackup() {
-      const snapshot = {
-        students: state.students,
-        accompagnateurs: state.accompagnateurs,
-        groupTemplates: state.groupTemplates,
-        daySlots: state.daySlots,
-        gsheetUrl: state.gsheetUrl
-      };
-
-      // 1. IndexedDB (sans limite stricte de 5 Mo, supporte 150+ photos et survit dans les iframes)
-      idbSet(STORAGE_KEY, snapshot);
-
-      // 2. localStorage (lecture synchrone instantanée au démarrage)
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (err) {
-        // Si le quota 5 Mo est atteint à cause des photos, sauvegarde au moins la structure sans photos
-        try {
-          const lightSnapshot = {
-            ...snapshot,
-            students: snapshot.students.map(s => ({ ...s, photo: '' }))
-          };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(lightSnapshot));
-        } catch (e2) {}
+        console.warn("Quota localStorage atteint:", err);
       }
-
-      // 3. Repli mémoire d'onglet window.name (si localStorage est désactivé par le navigateur)
-      try {
-        writeWindowNameStore({
-          state: {
-            ...snapshot,
-            students: snapshot.students.map(s => ({ ...s, photo: '' }))
-          }
-        });
-      } catch (e3) {}
     }
 
     function scheduleAutoGSheetSync() {
@@ -1672,6 +1591,8 @@
           accompagnateurs: state.accompagnateurs,
           groupTemplates: state.groupTemplates,
           daySlots: state.daySlots,
+          staffAccessCode: getActiveStaffCode(),
+          adminAccessCode: getActiveAdminCode(),
           updatedAt: Date.now()
         }).catch(err => console.warn("Erreur écriture Firestore:", err));
       }
@@ -1679,15 +1600,6 @@
       if (!isRemoteUpdating) {
         scheduleAutoGSheetSync();
       }
-    }
-
-    function computeStateSignature(stList, accList, grpList, slotList) {
-      return JSON.stringify({
-        s: (stList || []).map(x => [x.id, x.nom, x.prenom, x.classe, x.niveau, x.dateNaissance, x.medical, (x.notes || []).length, (x.history || []).length, x.photo ? x.photo.length : 0, x.resp1Tel, x.resp2Tel]),
-        a: (accList || []).map(x => [x.id, x.nom, x.prenom, x.tel]),
-        g: (grpList || []).map(x => [x.id, x.name, x.color]),
-        d: (slotList || []).map(x => [x.id, x.day, x.groupTemplateId, x.accId, x.coAccId, Boolean(x.isEsf), x.note, x.studentIds || []])
-      });
     }
 
     async function initRealtimeSync() {
@@ -1714,17 +1626,16 @@
           onSnapshot(stateDocRef, (snap) => {
             if (!snap.exists()) return;
             const data = snap.data();
-            const currentSig = computeStateSignature(state.students, state.accompagnateurs, state.groupTemplates, state.daySlots);
-            const nextSig = computeStateSignature(data.students, data.accompagnateurs, data.groupTemplates, data.daySlots);
-            if (currentSig === nextSig) return;
-
             isRemoteUpdating = true;
             if (Array.isArray(data.students)) state.students = data.students;
             if (Array.isArray(data.accompagnateurs)) state.accompagnateurs = data.accompagnateurs;
             if (Array.isArray(data.groupTemplates)) state.groupTemplates = data.groupTemplates;
             if (Array.isArray(data.daySlots)) state.daySlots = data.daySlots;
+            if (data.staffAccessCode) state.staffAccessCode = data.staffAccessCode;
+            if (data.adminAccessCode) state.adminAccessCode = data.adminAccessCode;
             initDefaultSeedIfEmpty();
             saveLocalBackup();
+            updateLockScreenVisibility();
             renderAll();
             isRemoteUpdating = false;
           }, (err) => console.warn("Erreur snapshot Firestore:", err));
@@ -2090,7 +2001,6 @@
       showToast(`${addedCount} élève(s) affecté(s) au groupe ${grp ? grp.name : ''}`);
     };
 
-    // --- DÉPLACEMENT EN COURS DE JOURNÉE ---
     window.openMoveStudentModal = function(stId, fromSlotId) {
       const st = state.students.find(s => s.id === stId);
       if (!st) return;
@@ -2228,9 +2138,6 @@
       showToast(`${st.prenom} retiré du groupe`);
     };
 
-    // =========================================================================
-    // 1. RENDU DE L'ONGLET RÉPARTITION (GROUPES & JOURS)
-    // =========================================================================
     window.renderRepartition = function() {
       renderDaysSelector();
 
@@ -2278,7 +2185,6 @@
 
       const unassignedStudents = state.students.filter(st => !assignedIds.has(st.id));
 
-      // Statistiques rapides
       const statAssigned = document.getElementById('stat-assigned');
       const statTotal = document.getElementById('stat-total');
       const statUnassigned = document.getElementById('stat-unassigned');
@@ -2306,7 +2212,6 @@
         if (staffInfBadge) staffInfBadge.textContent = infStudents.length;
       }
 
-      // Mise à jour du filtre de classes dans la colonne de gauche
       const classSelect = document.getElementById('unassigned-class-filter');
       if (classSelect) {
         const currentClassVal = classSelect.value || 'all';
@@ -2315,7 +2220,6 @@
           uniqueClasses.map(c => `<option value="${escapeHtml(c)}" ${c === currentClassVal ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
       }
 
-      // Filtrage des élèves non affectés
       const searchQ = normalizeKey(document.getElementById('unassigned-search')?.value || '');
       const levelFilter = document.getElementById('unassigned-level-filter')?.value || 'all';
       const classFilter = classSelect?.value || 'all';
@@ -2377,7 +2281,6 @@
       }
       updateBulkAssignBar();
 
-      // Filtrage des groupes affichés
       let visibleSlots = skiSlots;
       if (!adminMode && !uiState.staffShowAllGroups) {
         const uNorm = normalizeKey(uiState.currentUser);
@@ -2516,9 +2419,6 @@
       }).join('');
     };
 
-    // =========================================================================
-    // 2. RENDU DE L'ONGLET FICHES ÉLÈVES & MODALE DÉTAILLÉE
-    // =========================================================================
     window.renderStudentsTab = function() {
       const classFilterEl = document.getElementById('students-class-filter');
       if (classFilterEl) {
@@ -2603,7 +2503,6 @@
               </div>
             </div>
 
-            <!-- Tableau récapitulatif des 4 jours -->
             <div class="grid grid-cols-4 gap-1.5 pt-0.5">
               ${daysMiniCells}
             </div>
@@ -2821,9 +2720,6 @@
       showToast(`Élève ${prenom} ${nom} créé`);
     };
 
-    // =========================================================================
-    // 3. RENDU DE L'ONGLET ACCOMPAGNATEURS
-    // =========================================================================
     window.renderAccompagnateursTab = function() {
       const listEl = document.getElementById('accomp-directory-list');
       const detailEl = document.getElementById('accomp-detail-panel');
@@ -2996,9 +2892,6 @@
       renderAccompagnateursTab();
     };
 
-    // =========================================================================
-    // 4. ADMINISTRATION (ACCOMPAGNATEURS, MODÈLES DE GROUPES, SUPPRESSION)
-    // =========================================================================
     window.renderAdminLists = function() {
       const accCountEl = document.getElementById('admin-acc-count');
       const grpCountEl = document.getElementById('admin-groups-count');
@@ -3085,9 +2978,6 @@
       );
     };
 
-    // =========================================================================
-    // 5. IMPORT CSV AVEC RAPPROCHEMENT MANUEL & IMPORT PHOTOS
-    // =========================================================================
     const CSV_TARGET_FIELDS = [
       { key: 'nom', label: 'NOM élève *' },
       { key: 'prenom', label: 'Prénom élève *' },
@@ -3585,16 +3475,21 @@
       );
     };
 
-    // =========================================================================
-    // 6. SYNCHRONISATION GOOGLE SHEETS SILENCIEUSE & EXPORT CSV
-    // =========================================================================
-    const APPS_SCRIPT_SOURCE = `function doGet(e) {
+    const APPS_SCRIPT_SOURCE = `// Optionnel : définissez le même code que dans l'application pour bloquer tout accès externe direct
+const REQUIRED_ACCESS_CODE = ""; // Ex: "SKI2026" (laisser vide pour accepter sans vérification serveur)
+
+function doGet(e) {
+  if (REQUIRED_ACCESS_CODE && (!e || !e.parameter || e.parameter.code !== REQUIRED_ACCESS_CODE)) {
+    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: 'Code accès invalide' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const data = {
     students: getSheetData(ss, 'Eleves'),
     staff: getSheetData(ss, 'Accompagnateurs'),
     groups: getSheetData(ss, 'Groupes'),
-    assignments: getSheetData(ss, 'Repartitions')
+    assignments: getSheetData(ss, 'Repartitions'),
+    config: getSheetData(ss, 'Config')
   };
   return ContentService.createTextOutput(JSON.stringify({ status: 'ok', data: data }))
     .setMimeType(ContentService.MimeType.JSON);
@@ -3603,11 +3498,16 @@
 function doPost(e) {
   try {
     const payload = JSON.parse(e.postData.contents);
+    if (REQUIRED_ACCESS_CODE && payload.accessCode !== REQUIRED_ACCESS_CODE) {
+      return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: 'Code accès invalide' }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     if (payload.students) saveToSheet(ss, 'Eleves', payload.students);
     if (payload.staff) saveToSheet(ss, 'Accompagnateurs', payload.staff);
     if (payload.groups) saveToSheet(ss, 'Groupes', payload.groups);
     if (payload.assignments) saveToSheet(ss, 'Repartitions', payload.assignments);
+    if (payload.config) saveToSheet(ss, 'Config', payload.config);
     return ContentService.createTextOutput(JSON.stringify({ status: 'ok', timestamp: new Date().toISOString() }))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
@@ -3714,10 +3614,12 @@ function getSheetData(ss, sheetName) {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
+            accessCode: getActiveStaffCode(),
             students: state.students,
             staff: state.accompagnateurs,
             groups: state.groupTemplates,
-            assignments: state.daySlots
+            assignments: state.daySlots,
+            config: [{ staffAccessCode: getActiveStaffCode(), adminAccessCode: getActiveAdminCode() }]
           })
         });
         const resJson = await parseGoogleSheetResponse(response);
@@ -3748,62 +3650,56 @@ function getSheetData(ss, sheetName) {
       const btn = document.getElementById('btn-gsheet-pull');
       const statusBadge = document.getElementById('gsheet-last-sync');
       const syncText = document.getElementById('sync-text');
-      const syncDot = document.getElementById('sync-dot');
 
-      if (btn && !silent) {
+      if (btn) {
         btn.disabled = true;
         btn.textContent = "⏳ Chargement...";
       }
-      if (statusBadge && silent) statusBadge.textContent = "🔄 Synchro silencieuse...";
-      if (syncDot && silent) syncDot.classList.add('animate-ping');
+      if (statusBadge && silent) statusBadge.textContent = "⏳ Synchro Google Sheets...";
+      if (syncText && silent) syncText.textContent = "Chargement...";
 
       try {
-        const response = await fetch(url);
+        const fetchUrl = url + (url.includes('?') ? '&' : '?') + 'code=' + encodeURIComponent(getActiveStaffCode());
+        const response = await fetch(fetchUrl);
         const resJson = await parseGoogleSheetResponse(response);
         if (resJson.status === 'ok' && resJson.data) {
           const remoteStudents = resJson.data.students || [];
           const remoteStaff = resJson.data.staff || [];
           const remoteGroups = resJson.data.groups || [];
           const remoteAssignments = resJson.data.assignments || [];
+          const remoteConfig = Array.isArray(resJson.data.config) && resJson.data.config[0] ? resJson.data.config[0] : null;
 
           const hasRemoteContent = remoteStudents.length > 0 || remoteStaff.length > 0 || remoteGroups.length > 0 || remoteAssignments.length > 0;
 
           if (!silent || hasRemoteContent) {
-            // Préserve les photos déjà en cache local si la cellule Google Sheets était tronquée ou vide
-            const localPhotoById = new Map(state.students.filter(s => s.photo).map(s => [s.id, s.photo]));
-            const normalizedStudents = remoteStudents.map(s => ({
+            isRemoteUpdating = true;
+            state.students = remoteStudents.map(s => ({
               ...s,
               niveau: parseInt(s.niveau, 10) || 1,
               classe: String(s.classe || ''),
-              photo: (s.photo && String(s.photo).startsWith('data:image')) ? s.photo : (localPhotoById.get(s.id) || ''),
               notes: Array.isArray(s.notes) ? s.notes : [],
               history: Array.isArray(s.history) ? s.history : []
             }));
-            const normalizedAssignments = remoteAssignments.map(sl => ({
+            state.accompagnateurs = remoteStaff;
+            state.groupTemplates = remoteGroups;
+            state.daySlots = remoteAssignments.map(sl => ({
               ...sl,
               studentIds: Array.isArray(sl.studentIds) ? sl.studentIds : []
             }));
-
-            const beforeSig = computeStateSignature(state.students, state.accompagnateurs, state.groupTemplates, state.daySlots);
-            const afterSig = computeStateSignature(normalizedStudents, remoteStaff, remoteGroups, normalizedAssignments);
-
-            // Mise à jour DOM uniquement si les données distantes diffèrent du cache local (aucun clignotement)
-            if (beforeSig !== afterSig) {
-              isRemoteUpdating = true;
-              state.students = normalizedStudents;
-              state.accompagnateurs = remoteStaff;
-              state.groupTemplates = remoteGroups;
-              state.daySlots = normalizedAssignments;
-              initDefaultSeedIfEmpty();
-              saveLocalBackup();
-              renderAll();
-              isRemoteUpdating = false;
+            if (remoteConfig) {
+              if (remoteConfig.staffAccessCode) state.staffAccessCode = String(remoteConfig.staffAccessCode).trim().toUpperCase();
+              if (remoteConfig.adminAccessCode) state.adminAccessCode = String(remoteConfig.adminAccessCode).trim().toUpperCase();
             }
+            initDefaultSeedIfEmpty();
+            saveLocalBackup();
+            updateLockScreenVisibility();
+            renderAll();
+            isRemoteUpdating = false;
           }
 
           const nowStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
           if (statusBadge) statusBadge.textContent = `✅ Synchronisé à ${nowStr}`;
-          if (syncText && !db) syncText.textContent = `À jour ${nowStr}`;
+          if (syncText && !db) syncText.textContent = `Sheets ${nowStr}`;
           if (!silent) showToast("Données restaurées depuis Google Sheets !");
         } else {
           throw new Error("Format de réponse invalide");
@@ -3811,11 +3707,9 @@ function getSheetData(ss, sheetName) {
       } catch (err) {
         console.error(err);
         if (statusBadge && silent) statusBadge.textContent = "⚠️ Hors-ligne (cache local)";
-        if (syncText && silent && !db) syncText.textContent = "Cache local";
         if (!silent) showToast(err.message || "Impossible de charger depuis Google Sheets", "error");
       } finally {
-        if (syncDot) syncDot.classList.remove('animate-ping');
-        if (btn && !silent) {
+        if (btn) {
           btn.disabled = false;
           btn.innerHTML = `<span>⬇️</span> Charger depuis Google Sheets`;
         }
@@ -3862,9 +3756,6 @@ function getSheetData(ss, sheetName) {
       showToast("Export CSV complet téléchargé !");
     };
 
-    // =========================================================================
-    // 7. RENDU GLOBAL & INITIALISATION AU CHARGEMENT
-    // =========================================================================
     function renderAll() {
       const badgeEleves = document.getElementById('badge-eleves-count');
       if (badgeEleves) badgeEleves.textContent = state.students.length;
@@ -3888,6 +3779,15 @@ function getSheetData(ss, sheetName) {
         urlInput.value = state.gsheetUrl || DEFAULT_GSHEET_URL;
       }
 
+      const staffCodeInput = document.getElementById('security-staff-code-input');
+      if (staffCodeInput && document.activeElement !== staffCodeInput) {
+        staffCodeInput.value = getActiveStaffCode();
+      }
+      const adminCodeInput = document.getElementById('security-admin-code-input');
+      if (adminCodeInput && document.activeElement !== adminCodeInput) {
+        adminCodeInput.value = getActiveAdminCode();
+      }
+
       renderRepartition();
       renderStudentsTab();
       renderAccompagnateursTab();
@@ -3899,20 +3799,15 @@ function getSheetData(ss, sheetName) {
       }
     }
 
-    // 1. Affichage immédiat dès le cache synchrone (zéro écran vide)
-    loadLocalBackupSync();
-    renderAll();
-
-    // 2. Hydratation depuis IndexedDB (photos & profil mémorisé dans iframe mobile) + synchro silencieuse
-    window.addEventListener('DOMContentLoaded', async () => {
-      await hydrateFromIndexedDB();
-      initRealtimeSync();
-      pullFromGoogleSheets(true);
-    });
-
-    // 3. Rafraîchissement silencieux automatique lors du retour sur l'application (réouverture raccourci mobile)
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
+    window.addEventListener('DOMContentLoaded', () => {
+      loadLocalBackup();
+      const unlocked = restoreAuthSession();
+      updateLockScreenVisibility();
+      if (unlocked) {
+        renderAll();
+        initRealtimeSync();
+        pullFromGoogleSheets(true);
+      } else {
         pullFromGoogleSheets(true);
       }
     });
