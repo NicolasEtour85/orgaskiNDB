@@ -10,16 +10,28 @@
   <meta name="apple-mobile-web-app-title" content="Ski">
   <title>Ski — Gestion Collaborative Séjour Ski</title>
   <script>
-    // Génération dynamique du manifeste PWA avec icônes PNG réelles (obligatoire pour l'installation native sur Chrome Android)
-    (function() {
-      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#082f49"/><circle cx="370" cy="130" r="46" fill="#fbbf24"/><path d="M40 420 L190 190 L290 320 L355 235 L472 420 Z" fill="#e0f2fe"/><path d="M190 190 L235 250 L205 275 L175 245 L145 275 Z" fill="#ffffff"/><path d="M355 235 L395 298 L365 315 L340 288 L315 312 Z" fill="#ffffff"/></svg>`;
-      const svgDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+    // URL du logo personnalisé de l'application (Google Photos + repli SVG hors-ligne)
+    window.CUSTOM_APP_LOGO_URL = "https://lh3.googleusercontent.com/pw/AP1GczPZjyBxPStOi1neJm_o7ewhODhy1YHp84sNggviFS3UN-QR-_iAu58XJW_bagtBUZUBFH2b_e0eaXKk_WSFOb19CUTPG7P9ql0UI0OgB2liiR2LSyFp=w512-h512-no";
 
-      function injectManifest(png192, png512) {
+    // Génération dynamique du manifeste PWA avec votre image personnalisée (Android & iOS)
+    (function() {
+      const fallbackSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#082f49"/><circle cx="370" cy="130" r="46" fill="#fbbf24"/><path d="M40 420 L190 190 L290 320 L355 235 L472 420 Z" fill="#e0f2fe"/><path d="M190 190 L235 250 L205 275 L175 245 L145 275 Z" fill="#ffffff"/><path d="M355 235 L395 298 L365 315 L340 288 L315 312 Z" fill="#ffffff"/></svg>`;
+      const fallbackSvgUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fallbackSvg);
+      const savedCustomDataUrl = (() => {
+        try { return localStorage.getItem('skischool_custom_logo_dataurl') || ''; } catch (e) { return ''; }
+      })();
+      const primaryLogoSrc = savedCustomDataUrl || window.CUSTOM_APP_LOGO_URL;
+
+      function injectManifest(icon192, icon512, mimeType) {
         const appleIcon = document.createElement('link');
         appleIcon.rel = 'apple-touch-icon';
-        appleIcon.href = png512 || svgDataUrl;
+        appleIcon.href = icon512 || primaryLogoSrc;
         document.head.appendChild(appleIcon);
+
+        const favicon = document.createElement('link');
+        favicon.rel = 'icon';
+        favicon.href = icon192 || primaryLogoSrc;
+        document.head.appendChild(favicon);
 
         const cleanStartUrl = window.location.origin + window.location.pathname;
         const manifest = {
@@ -33,11 +45,9 @@
           orientation: "portrait-primary",
           background_color: "#f8fafc",
           theme_color: "#082f49",
-          icons: png192 && png512 ? [
-            { src: png192, sizes: "192x192", type: "image/png", purpose: "any maskable" },
-            { src: png512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
-          ] : [
-            { src: svgDataUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+          icons: [
+            { src: icon192 || primaryLogoSrc, sizes: "192x192", type: mimeType || "image/jpeg", purpose: "any maskable" },
+            { src: icon512 || primaryLogoSrc, sizes: "512x512", type: mimeType || "image/jpeg", purpose: "any maskable" }
           ]
         };
         const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
@@ -47,23 +57,35 @@
         document.head.appendChild(link);
       }
 
+      if (savedCustomDataUrl) {
+        injectManifest(savedCustomDataUrl, savedCustomDataUrl, 'image/png');
+        return;
+      }
+
       const img = new Image();
+      img.crossOrigin = 'anonymous';
       img.onload = function() {
         try {
-          const makePng = (size) => {
+          const makeSquarePng = (size) => {
             const c = document.createElement('canvas');
             c.width = size;
             c.height = size;
-            c.getContext('2d').drawImage(img, 0, 0, size, size);
+            const ctx = c.getContext('2d');
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
             return c.toDataURL('image/png');
           };
-          injectManifest(makePng(192), makePng(512));
+          injectManifest(makeSquarePng(192), makeSquarePng(512), 'image/png');
         } catch (e) {
-          injectManifest(null, null);
+          injectManifest(primaryLogoSrc, primaryLogoSrc, 'image/jpeg');
         }
       };
-      img.onerror = function() { injectManifest(null, null); };
-      img.src = svgDataUrl;
+      img.onerror = function() {
+        injectManifest(fallbackSvgUrl, fallbackSvgUrl, 'image/svg+xml');
+      };
+      img.src = primaryLogoSrc;
     })();
   </script>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -100,8 +122,9 @@
   <header class="bg-gradient-to-r from-alpine-900 via-alpine-700 to-alpine-600 text-white shadow-md sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-2.5 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between gap-1.5 sm:gap-2">
       <div class="flex items-center gap-2 min-w-0 shrink-0">
-        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-white/15 backdrop-blur flex items-center justify-center text-lg sm:text-xl shadow-inner border border-white/20 shrink-0">
-          ⛷️
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-white/15 backdrop-blur overflow-hidden flex items-center justify-center text-lg sm:text-xl shadow-inner border border-white/30 shrink-0">
+          <img id="header-app-logo-img" src="https://lh3.googleusercontent.com/pw/AP1GczPZjyBxPStOi1neJm_o7ewhODhy1YHp84sNggviFS3UN-QR-_iAu58XJW_bagtBUZUBFH2b_e0eaXKk_WSFOb19CUTPG7P9ql0UI0OgB2liiR2LSyFp=w512-h512-no" alt="Logo Ski" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" class="w-full h-full object-cover">
+          <span style="display:none;">⛷️</span>
         </div>
         <div class="min-w-0">
           <h1 class="font-extrabold text-base sm:text-lg tracking-tight leading-none flex items-center gap-1.5">
@@ -313,24 +336,22 @@
 
     <!-- ONGLET 3 : ANNUAIRE & HISTORIQUE ACCOMPAGNATEURS -->
     <section id="tab-accompagnateurs" class="tab-section hidden space-y-4">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-            <div>
-              <h2 class="font-extrabold text-slate-800">Équipe d'encadrement</h2>
-              <p class="text-xs text-slate-500">Sélectionnez un accompagnateur pour voir son historique</p>
-            </div>
-            <button onclick="switchTab('donnees')" class="admin-only-el text-xs font-semibold text-alpine-600 hover:underline">+ Gérer</button>
+      <div id="accomp-list-view" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h2 class="font-extrabold text-slate-800 text-base sm:text-lg">Équipe d'encadrement</h2>
+            <p class="text-xs text-slate-500">Sélectionnez un accompagnateur pour afficher sa fiche détaillée et ses groupes</p>
           </div>
-          <div id="accomp-directory-list" class="divide-y divide-slate-100 max-h-[600px] overflow-y-auto"></div>
+          <button onclick="switchTab('donnees')" class="admin-only-el text-xs font-semibold text-alpine-600 hover:underline">+ Gérer</button>
         </div>
+        <div id="accomp-directory-list" class="divide-y divide-slate-100"></div>
+      </div>
 
-        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6" id="accomp-detail-panel">
-          <div class="text-center py-12 text-slate-400">
-            <div class="text-4xl mb-2">🦺</div>
-            <p class="font-medium">Sélectionnez un accompagnateur dans la liste pour afficher son numéro cliquable et l'historique de ses groupes.</p>
-          </div>
-        </div>
+      <div id="accomp-detail-view" class="hidden space-y-3">
+        <button type="button" onclick="closeAccompagnateurDetail()" class="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-xl text-xs sm:text-sm font-extrabold shadow-sm transition">
+          <span>←</span> Retour aux accompagnateurs
+        </button>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6" id="accomp-detail-panel"></div>
       </div>
     </section>
 
@@ -625,24 +646,43 @@
             </ul>
           </div>
 
-          <div id="apps-script-box" class="hidden pt-3 space-y-2">
+          <div id="apps-script-box" class="hidden space-y-2 pt-2">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-slate-700">1. Créez un Google Sheet &gt; Extensions &gt; Apps Script &gt; Collez ce code &gt; Déployer (Application Web, accès : Tout le monde) :</span>
-              <button onclick="copyAppsScriptCode()" class="px-3 py-1 bg-alpine-600 text-white text-xs font-bold rounded-lg">Copier le code</button>
+              <span class="text-xs font-bold text-slate-700">Code à coller dans Google Sheets &gt; Extensions &gt; Apps Script :</span>
+              <button onclick="copyAppsScriptCode()" class="px-2.5 py-1 bg-alpine-600 text-white text-xs font-bold rounded-lg">Copier le code</button>
             </div>
-            <textarea id="apps-script-code" readonly rows="12" class="w-full p-3 text-xs font-mono bg-slate-900 text-emerald-300 rounded-xl"></textarea>
+            <textarea id="apps-script-code" rows="8" readonly class="w-full p-3 text-xs font-mono bg-slate-900 text-emerald-300 rounded-xl"></textarea>
           </div>
         </div>
 
-        <!-- EXPORT CSV DIRECT EN SECOURS -->
         <div class="border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 class="font-bold text-slate-800 text-sm">Exportation CSV de secours (Excel / LibreOffice)</h3>
-            <p class="text-xs text-slate-500">Téléchargez instantanément la liste complète des élèves avec leurs notes médicales et leurs affectations par jour.</p>
+            <h3 class="font-bold text-slate-800 text-sm">Exportation CSV complète</h3>
+            <p class="text-xs text-slate-500">Téléchargez l'ensemble des élèves avec leurs groupes affectés du Lundi au Jeudi.</p>
           </div>
           <button onclick="exportFullCSV()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold rounded-xl shrink-0 transition">
             📥 Exporter tout en CSV
           </button>
+        </div>
+
+        <!-- PERSONNALISATION DU LOGO DE L'APPLICATION (ADMIN) -->
+        <div class="border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <img id="admin-logo-preview" src="https://lh3.googleusercontent.com/pw/AP1GczPZjyBxPStOi1neJm_o7ewhODhy1YHp84sNggviFS3UN-QR-_iAu58XJW_bagtBUZUBFH2b_e0eaXKk_WSFOb19CUTPG7P9ql0UI0OgB2liiR2LSyFp=w512-h512-no" alt="Logo actuel" class="w-12 h-12 rounded-xl object-cover border border-slate-300 shrink-0">
+            <div>
+              <h3 class="font-bold text-slate-800 text-sm">Logo & Icône d'installation smartphone</h3>
+              <p class="text-xs text-slate-500">Votre photo Google Photos est configurée. Vous pouvez aussi importer un fichier local (.jpg / .png) si besoin.</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <label class="px-3.5 py-2 bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold rounded-xl cursor-pointer transition">
+              🖼️ Importer JPG / PNG
+              <input type="file" accept="image/*" onchange="handleCustomAppLogoUpload(event)" class="hidden">
+            </label>
+            <button type="button" onclick="resetCustomAppLogo()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition">
+              ↺ Google Photos
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -1082,8 +1122,9 @@
   <div id="app-lock-screen" class="fixed inset-0 bg-gradient-to-br from-alpine-900 via-alpine-800 to-slate-900 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-white/20">
       <div class="p-6 bg-gradient-to-r from-alpine-900 to-alpine-700 text-white text-center space-y-2">
-        <div class="w-14 h-14 mx-auto rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center text-3xl shadow-inner">
-          ⛷️
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-white/15 border-2 border-white/35 overflow-hidden flex items-center justify-center text-3xl shadow-md">
+          <img id="lock-app-logo-img" src="https://lh3.googleusercontent.com/pw/AP1GczPZjyBxPStOi1neJm_o7ewhODhy1YHp84sNggviFS3UN-QR-_iAu58XJW_bagtBUZUBFH2b_e0eaXKk_WSFOb19CUTPG7P9ql0UI0OgB2liiR2LSyFp=w512-h512-no" alt="Logo Ski" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" class="w-full h-full object-cover">
+          <span style="display:none;">⛷️</span>
         </div>
         <h2 class="text-xl font-black tracking-tight">Ski — Accès Sécurisé</h2>
         <p class="text-xs text-sky-100">Application réservée à l'équipe d'encadrement du séjour ski</p>
@@ -1445,6 +1486,9 @@
       if ((tabName === 'donnees' || tabName === 'sync') && !isAdminUser()) {
         showToast("Cet onglet est réservé à l'Administrateur", "info");
         tabName = 'repartition';
+      }
+      if (tabName === 'accompagnateurs') {
+        uiState.selectedAccId = null;
       }
       uiState.currentTab = tabName;
       document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
@@ -2720,43 +2764,48 @@
     };
 
     window.renderAccompagnateursTab = function() {
+      const listView = document.getElementById('accomp-list-view');
+      const detailView = document.getElementById('accomp-detail-view');
       const listEl = document.getElementById('accomp-directory-list');
       const detailEl = document.getElementById('accomp-detail-panel');
-      if (!listEl || !detailEl) return;
+      if (!listEl || !detailEl || !listView || !detailView) return;
 
       const sortedAccs = state.accompagnateurs.slice().sort((a, b) => a.nom.localeCompare(b.nom));
       if (sortedAccs.length === 0) {
+        listView.classList.remove('hidden');
+        detailView.classList.add('hidden');
         listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Aucun accompagnateur enregistré.</div>`;
         return;
       }
 
-      if (!uiState.selectedAccId || !sortedAccs.some(a => a.id === uiState.selectedAccId)) {
-        uiState.selectedAccId = sortedAccs[0].id;
-      }
+      const selected = uiState.selectedAccId ? sortedAccs.find(a => a.id === uiState.selectedAccId) : null;
 
-      listEl.innerHTML = sortedAccs.map(acc => {
-        const isSel = acc.id === uiState.selectedAccId;
-        return `
-          <div onclick="selectAccompagnateur('${acc.id}')" class="p-3.5 cursor-pointer transition flex items-center justify-between gap-2 ${isSel ? 'bg-alpine-50 border-l-4 border-alpine-600' : 'hover:bg-slate-50'}">
+      if (!selected) {
+        uiState.selectedAccId = null;
+        listView.classList.remove('hidden');
+        detailView.classList.add('hidden');
+        listEl.innerHTML = sortedAccs.map(acc => `
+          <div onclick="selectAccompagnateur('${acc.id}')" class="p-3.5 sm:p-4 cursor-pointer hover:bg-alpine-50/70 transition flex items-center justify-between gap-2">
             <div>
-              <div class="font-extrabold text-sm text-slate-900">${escapeHtml(acc.prenom)} ${escapeHtml(acc.nom)}</div>
+              <div class="font-extrabold text-sm sm:text-base text-slate-900">${escapeHtml(acc.prenom)} ${escapeHtml(acc.nom)}</div>
               <div class="text-xs text-slate-500 mt-0.5">📞 ${escapeHtml(acc.tel || 'Non renseigné')}</div>
             </div>
-            <span class="text-xs font-bold text-alpine-700">Voir →</span>
+            <span class="px-3 py-1.5 rounded-lg bg-alpine-50 text-alpine-700 text-xs font-extrabold shrink-0">Voir →</span>
           </div>
-        `;
-      }).join('');
+        `).join('');
+        return;
+      }
 
-      const selected = sortedAccs.find(a => a.id === uiState.selectedAccId);
-      if (!selected) return;
+      listView.classList.add('hidden');
+      detailView.classList.remove('hidden');
 
       const assignedSlots = state.daySlots.filter(s => s.accId === selected.id || s.coAccId === selected.id);
       detailEl.innerHTML = `
         <div class="space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
-              <h3 class="text-xl font-extrabold text-slate-900">🦺 ${escapeHtml(selected.prenom)} ${escapeHtml(selected.nom)}</h3>
-              <p class="text-xs text-slate-500 mt-0.5">Encadrement séjour ski • ${assignedSlots.length} groupe(s) attribué(s) sur la semaine</p>
+              <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">🦺 ${escapeHtml(selected.prenom)} ${escapeHtml(selected.nom)}</h3>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Encadrement séjour ski • ${assignedSlots.length} groupe(s) attribué(s) sur la semaine</p>
             </div>
             ${selected.tel ? `
               <a href="tel:${escapeHtml(selected.tel.replace(/\s+/g, ''))}" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold rounded-xl shadow-sm flex items-center gap-2">
@@ -2789,6 +2838,11 @@
           </div>
         </div>
       `;
+    };
+
+    window.closeAccompagnateurDetail = function() {
+      uiState.selectedAccId = null;
+      renderAccompagnateursTab();
     };
 
     window.openInfirmerieModal = function() {
@@ -3721,42 +3775,78 @@ function getSheetData(ss, sheetName) {
       const rows = [headers.join(";")];
 
       state.students.forEach(st => {
-        const dayCols = DAYS.map(day => {
-          const sl = state.daySlots.find(s => s.day === day && (s.studentIds || []).includes(st.id));
-          if (!sl) return "";
-          const grp = state.groupTemplates.find(g => g.id === sl.groupTemplateId);
-          const acc = state.accompagnateurs.find(a => a.id === sl.accId);
-          return `${grp ? grp.name : ''}${sl.isEsf ? ' [ESF]' : ''} (${acc ? acc.prenom + ' ' + acc.nom : ''})`;
+        const dayValues = DAYS.map(day => {
+          const slot = state.daySlots.find(s => s.day === day && (s.studentIds || []).includes(st.id));
+          if (!slot) return '';
+          const grp = state.groupTemplates.find(g => g.id === slot.groupTemplateId);
+          return grp ? grp.name : '';
         });
 
-        const line = [
-          st.nom,
-          st.prenom,
-          st.sexe,
-          st.classe,
-          st.niveau,
-          st.dateNaissance || "",
+        const cols = [
+          st.nom || '',
+          st.prenom || '',
+          st.sexe || '',
+          st.classe || '',
+          st.niveau || 1,
+          st.dateNaissance || '',
           `${st.resp1Nom || ''} ${st.resp1Prenom || ''}`.trim(),
-          st.resp1Tel || "",
+          st.resp1Tel || '',
           `${st.resp2Nom || ''} ${st.resp2Prenom || ''}`.trim(),
-          st.resp2Tel || "",
-          (st.medical || "").replace(/[\r\n;]+/g, " "),
-          ...dayCols
-        ];
-        rows.push(line.join(";"));
+          st.resp2Tel || '',
+          (st.medical || '').replace(/[\r\n;]+/g, ' '),
+          ...dayValues
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`);
+
+        rows.push(cols.join(";"));
       });
 
       const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `sejour_ski_export_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `export_sejour_ski_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast("Export CSV complet téléchargé !");
+      showToast("Export CSV téléchargé !");
     };
 
+    window.handleCustomAppLogoUpload = async function(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressImageToDataUrl(file, 512, 0.88);
+        localStorage.setItem('skischool_custom_logo_dataurl', dataUrl);
+        applyCustomLogoElements();
+        showToast("Logo mis à jour ! Réinstallez le raccourci si besoin.");
+      } catch (e) {
+        showToast("Impossible de lire l'image", "error");
+      }
+      event.target.value = '';
+    };
+
+    window.resetCustomAppLogo = function() {
+      try { localStorage.removeItem('skischool_custom_logo_dataurl'); } catch (e) {}
+      applyCustomLogoElements();
+      showToast("Logo Google Photos restauré");
+    };
+
+    function applyCustomLogoElements() {
+      let src = window.CUSTOM_APP_LOGO_URL;
+      try {
+        const saved = localStorage.getItem('skischool_custom_logo_dataurl');
+        if (saved) src = saved;
+      } catch (e) {}
+      ['header-app-logo-img', 'lock-app-logo-img', 'admin-logo-preview'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.style.display = 'block';
+          el.src = src;
+        }
+      });
+    }
+
     function renderAll() {
+      applyCustomLogoElements();
       const badgeEleves = document.getElementById('badge-eleves-count');
       if (badgeEleves) badgeEleves.textContent = state.students.length;
 
