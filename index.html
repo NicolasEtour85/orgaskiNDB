@@ -165,6 +165,9 @@
         <button onclick="switchTab('accompagnateurs')" data-tab="accompagnateurs" class="nav-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-sky-200 hover:text-white flex items-center gap-2 transition">
           <span>🦺</span> Accompagnateurs <span id="badge-acc-count" class="bg-white/15 text-xs px-2 py-0.5 rounded-full">0</span>
         </button>
+        <button onclick="switchTab('documents')" data-tab="documents" class="nav-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-sky-200 hover:text-white flex items-center gap-2 transition">
+          <span>📁</span> Dossier <span id="badge-docs-count" class="bg-white/15 text-xs px-2 py-0.5 rounded-full">1</span>
+        </button>
         <button onclick="switchTab('donnees')" data-tab="donnees" class="nav-btn admin-only-nav px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-sky-200 hover:text-white flex items-center gap-2 transition">
           <span>📥</span> Données & CSV
         </button>
@@ -353,6 +356,62 @@
         </button>
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6" id="accomp-detail-panel"></div>
       </div>
+    </section>
+
+    <!-- ONGLET 3 BIS : DOSSIER (LISEUSE PDF & GOOGLE SHEETS) -->
+    <section id="tab-documents" class="tab-section hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-800 flex items-center gap-2">
+              <span>📁</span> Dossier
+            </h2>
+            <p class="text-xs text-slate-500">Consultez le dossier PDF et les documents Google Sheets du séjour directement en liseuse.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="toggleAddDocumentForm()" id="btn-toggle-add-doc" class="admin-only-el px-3.5 py-2 bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
+              ➕ Ajouter un document
+            </button>
+          </div>
+        </div>
+
+        <!-- FORMULAIRE AJOUT DOCUMENT (ADMIN) -->
+        <div id="add-document-panel" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+          <div class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Nouveau document à afficher</div>
+          <form onsubmit="addSharedDocument(event)" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Titre du document *</label>
+                <input type="text" id="doc-title-input" required placeholder="Ex: Répartition Chambres, Plan des pistes..." class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Lien Google Sheets / Google Drive / PDF</label>
+                <input type="url" id="doc-url-input" placeholder="https://docs.google.com/spreadsheets/d/..." class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl">
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 border-t border-slate-200">
+              <div class="flex items-center gap-2">
+                <label class="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold rounded-xl cursor-pointer transition">
+                  📎 Ou importer un fichier PDF local
+                  <input type="file" id="doc-pdf-file-input" accept="application/pdf,.pdf" onchange="handleLocalPdfDocumentSelected(event)" class="hidden">
+                </label>
+                <span id="doc-pdf-filename" class="text-xs font-semibold text-emerald-700 truncate max-w-[180px]"></span>
+              </div>
+              <div class="flex gap-2 justify-end">
+                <button type="button" onclick="toggleAddDocumentForm(false)" class="px-3.5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-xl">Annuler</button>
+                <button type="submit" class="px-4 py-2 bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold rounded-xl shadow-sm">Enregistrer le document</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- SÉLECTEUR DE DOCUMENTS ENREGISTRÉS -->
+        <div id="documents-pills-bar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1"></div>
+      </div>
+
+      <!-- ZONE D'AFFICHAGE PLEINE LARGEUR (IFRAME GOOGLE SHEETS / PDF) -->
+      <div id="document-viewer-container" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden"></div>
     </section>
 
     <!-- ONGLET 4 : DONNÉES & ADMINISTRATION (CSV, GROUPES, ACCOMPAGNATEURS) -->
@@ -702,6 +761,10 @@
     <button onclick="switchTab('accompagnateurs')" data-tab="accompagnateurs" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl text-slate-500 font-medium text-[11px]">
       <span class="text-lg">🦺</span>
       <span>Équipe</span>
+    </button>
+    <button onclick="switchTab('documents')" data-tab="documents" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl text-slate-500 font-medium text-[11px]">
+      <span class="text-lg">📁</span>
+      <span>Dossier</span>
     </button>
     <button onclick="switchTab('donnees')" data-tab="donnees" class="mobile-nav-btn admin-only-nav flex flex-col items-center justify-center py-1 px-2 rounded-xl text-slate-500 font-medium text-[11px]">
       <span class="text-lg">📥</span>
@@ -1186,6 +1249,7 @@
 
     const DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi"];
     const DEFAULT_GSHEET_URL = "https://script.google.com/macros/s/AKfycbypo7J_KJqnHzZZ41vIfnWLsUHXbw35oN3vV6a9k0cIQvUtkl9ximhELf8UhVYQyV8pKQ/exec";
+    const DEFAULT_ACC_DOSSIER_URL = "https://drive.google.com/file/d/11cGNVTPGZbZaVE41B9gZVHtmtbgirPuE/view?usp=sharing";
     const DEFAULT_STAFF_CODE = "SKI2026";
     const DEFAULT_ADMIN_CODE = "ADMIN2026";
     const AUTH_SESSION_KEY = "skischool_auth_session_v1";
@@ -1196,6 +1260,7 @@
       accompagnateurs: [],
       groupTemplates: [],
       daySlots: [],
+      documents: [],
       gsheetUrl: DEFAULT_GSHEET_URL,
       staffAccessCode: DEFAULT_STAFF_CODE,
       adminAccessCode: DEFAULT_ADMIN_CODE
@@ -1211,6 +1276,7 @@
       copyingSlotId: null,
       selectedAccId: null,
       selectedAccSlotId: null,
+      selectedDocId: null,
       staffShowAllGroups: false,
       currentUser: localStorage.getItem('skischool_user_name') || '',
       authRole: null
@@ -1218,6 +1284,7 @@
 
     let unmatchedPhotoBuffer = [];
     let csvMappingBuffer = null;
+    let pendingLocalPdfBuffer = null;
     let db = null;
     let isRemoteUpdating = false;
     let autoGSheetTimer = null;
@@ -1597,6 +1664,7 @@
           state.accompagnateurs = Array.isArray(parsed.accompagnateurs) ? parsed.accompagnateurs : [];
           state.groupTemplates = Array.isArray(parsed.groupTemplates) ? parsed.groupTemplates : [];
           state.daySlots = Array.isArray(parsed.daySlots) ? parsed.daySlots : [];
+          state.documents = Array.isArray(parsed.documents) ? parsed.documents : [];
           state.gsheetUrl = parsed.gsheetUrl || DEFAULT_GSHEET_URL;
           state.staffAccessCode = parsed.staffAccessCode || DEFAULT_STAFF_CODE;
           state.adminAccessCode = parsed.adminAccessCode || DEFAULT_ADMIN_CODE;
@@ -1637,6 +1705,7 @@
           accompagnateurs: state.accompagnateurs,
           groupTemplates: state.groupTemplates,
           daySlots: state.daySlots,
+          documents: state.documents,
           staffAccessCode: state.staffAccessCode,
           adminAccessCode: state.adminAccessCode,
           updatedAt: Date.now()
@@ -1677,6 +1746,7 @@
             if (Array.isArray(data.accompagnateurs)) state.accompagnateurs = data.accompagnateurs;
             if (Array.isArray(data.groupTemplates)) state.groupTemplates = data.groupTemplates;
             if (Array.isArray(data.daySlots)) state.daySlots = data.daySlots;
+            if (Array.isArray(data.documents)) state.documents = data.documents;
             if (data.staffAccessCode) state.staffAccessCode = data.staffAccessCode;
             if (data.adminAccessCode) state.adminAccessCode = data.adminAccessCode;
             initDefaultSeedIfEmpty();
@@ -1718,6 +1788,18 @@
     }
 
     function initDefaultSeedIfEmpty() {
+      if (!Array.isArray(state.documents)) state.documents = [];
+      const hasDefaultDossier = state.documents.some(d => d.id === 'doc_dossier_acc_default' || (d.url && d.url.includes('11cGNVTPGZbZaVE41B9gZVHtmtbgirPuE')));
+      if (!hasDefaultDossier) {
+        state.documents.unshift({
+          id: 'doc_dossier_acc_default',
+          title: 'Dossier Accompagnateur (PDF)',
+          url: DEFAULT_ACC_DOSSIER_URL,
+          kind: 'pdf',
+          addedAt: 'Séjour Ski'
+        });
+      }
+
       if (state.groupTemplates.length === 0) {
         state.groupTemplates = [
           { id: 'grp_1', name: 'Ourson / Piou-Piou', color: 'emerald' },
@@ -2939,6 +3021,199 @@
       renderAccompagnateursTab();
     };
 
+    function formatDocumentEmbedUrl(rawUrl) {
+      if (!rawUrl) return { embedUrl: '', openUrl: '', kind: 'pdf' };
+      const url = rawUrl.trim();
+      if (url.startsWith('data:application/pdf') || url.startsWith('blob:')) {
+        return { embedUrl: url, openUrl: url, kind: 'pdf' };
+      }
+
+      const sheetMatch = url.match(/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      if (sheetMatch) {
+        const id = sheetMatch[1];
+        const gidMatch = url.match(/[#&?]gid=(\d+)/);
+        const gidParam = gidMatch ? `&gid=${gidMatch[1]}` : '';
+        return {
+          embedUrl: `https://docs.google.com/spreadsheets/d/${id}/preview?rm=minimal${gidParam}`,
+          openUrl: url,
+          kind: 'sheet'
+        };
+      }
+
+      const driveMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9-_]+)/);
+      if (driveMatch) {
+        const id = driveMatch[1];
+        return {
+          embedUrl: `https://drive.google.com/file/d/${id}/preview`,
+          openUrl: url,
+          kind: 'pdf'
+        };
+      }
+
+      return { embedUrl: url, openUrl: url, kind: url.toLowerCase().includes('.pdf') ? 'pdf' : 'web' };
+    }
+
+    window.toggleAddDocumentForm = function(forceState) {
+      const panel = document.getElementById('add-document-panel');
+      if (!panel) return;
+      const show = typeof forceState === 'boolean' ? forceState : panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !show);
+      if (!show) {
+        pendingLocalPdfBuffer = null;
+        const fnEl = document.getElementById('doc-pdf-filename');
+        if (fnEl) fnEl.textContent = '';
+      }
+    };
+
+    window.handleLocalPdfDocumentSelected = function(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (file.size > 4 * 1024 * 1024) {
+        showToast("Fichier PDF trop volumineux (> 4 Mo) : privilégiez un lien Google Drive", "error");
+        event.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        pendingLocalPdfBuffer = {
+          name: file.name,
+          dataUrl: e.target.result
+        };
+        const fnEl = document.getElementById('doc-pdf-filename');
+        if (fnEl) fnEl.textContent = `📎 ${file.name}`;
+        const titleInput = document.getElementById('doc-title-input');
+        if (titleInput && !titleInput.value.trim()) {
+          titleInput.value = file.name.replace(/\.pdf$/i, '');
+        }
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.addSharedDocument = function(e) {
+      e.preventDefault();
+      if (!isAdminUser()) return;
+      const title = document.getElementById('doc-title-input').value.trim();
+      const rawUrl = document.getElementById('doc-url-input').value.trim();
+
+      if (!title) return;
+      if (!rawUrl && !pendingLocalPdfBuffer) {
+        showToast("Renseignez un lien Google Sheets / PDF ou importez un fichier PDF", "error");
+        return;
+      }
+
+      const finalUrl = pendingLocalPdfBuffer ? pendingLocalPdfBuffer.dataUrl : rawUrl;
+      const parsed = formatDocumentEmbedUrl(finalUrl);
+      const newDoc = {
+        id: uid('doc'),
+        title,
+        url: finalUrl,
+        kind: pendingLocalPdfBuffer ? 'pdf' : parsed.kind,
+        addedAt: new Date().toLocaleDateString('fr-FR')
+      };
+
+      state.documents = state.documents || [];
+      state.documents.push(newDoc);
+      uiState.selectedDocId = newDoc.id;
+
+      e.target.reset();
+      toggleAddDocumentForm(false);
+      persistState();
+      showToast(`Document "${title}" ajouté !`);
+    };
+
+    window.selectSharedDocument = function(docId) {
+      uiState.selectedDocId = docId;
+      renderDocumentsTab();
+    };
+
+    window.deleteSharedDocument = function(docId) {
+      if (!isAdminUser()) return;
+      openConfirmModal(
+        "Supprimer ce document ?",
+        "Le document sera retiré de l'onglet Documents pour toute l'équipe.",
+        () => {
+          state.documents = (state.documents || []).filter(d => d.id !== docId);
+          if (uiState.selectedDocId === docId) {
+            uiState.selectedDocId = state.documents[0] ? state.documents[0].id : null;
+          }
+          persistState();
+          showToast("Document supprimé");
+        }
+      );
+    };
+
+    window.renderDocumentsTab = function() {
+      const pillsBar = document.getElementById('documents-pills-bar');
+      const viewerContainer = document.getElementById('document-viewer-container');
+      if (!pillsBar || !viewerContainer) return;
+
+      const docs = state.documents || [];
+      const adminMode = isAdminUser();
+
+      if (docs.length === 0) {
+        pillsBar.innerHTML = '';
+        viewerContainer.innerHTML = `
+          <div class="p-8 sm:p-12 text-center space-y-2">
+            <div class="text-4xl">📊📄</div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-800">Aucun document partagé pour le moment</h3>
+            <p class="text-xs text-slate-500 max-w-md mx-auto">
+              ${adminMode
+                ? "Cliquez sur « ➕ Ajouter un document » ci-dessus pour intégrer un tableau Google Sheets (chambres, car, planning) ou un PDF (plan des pistes)."
+                : "L'administrateur n'a pas encore publié de Google Sheet ou de fichier PDF dans cet espace."}
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      if (!uiState.selectedDocId || !docs.some(d => d.id === uiState.selectedDocId)) {
+        uiState.selectedDocId = docs[0].id;
+      }
+
+      pillsBar.innerHTML = docs.map(d => {
+        const isActive = d.id === uiState.selectedDocId;
+        const icon = d.kind === 'sheet' ? '📊' : '📕';
+        return `
+          <button type="button" onclick="selectSharedDocument('${d.id}')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 shrink-0 border ${isActive ? 'bg-alpine-700 text-white border-alpine-700 shadow-sm' : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'}">
+            <span>${icon}</span>
+            <span>${escapeHtml(d.title)}</span>
+          </button>
+        `;
+      }).join('');
+
+      const activeDoc = docs.find(d => d.id === uiState.selectedDocId) || docs[0];
+      const { embedUrl, openUrl, kind } = formatDocumentEmbedUrl(activeDoc.url);
+      const isDataPdf = activeDoc.url.startsWith('data:application/pdf');
+
+      viewerContainer.innerHTML = `
+        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-base">${kind === 'sheet' ? '📊' : '📕'}</span>
+            <span class="font-extrabold text-xs sm:text-sm text-slate-800 truncate">${escapeHtml(activeDoc.title)}</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            ${!isDataPdf ? `
+              <a href="${escapeHtml(openUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 bg-white hover:bg-alpine-50 text-alpine-700 border border-slate-300 rounded-lg text-xs font-bold transition">
+                ↗️ Ouvrir en plein écran
+              </a>
+            ` : `
+              <a href="${embedUrl}" download="${escapeHtml(activeDoc.title)}.pdf" class="px-3 py-1.5 bg-white hover:bg-alpine-50 text-alpine-700 border border-slate-300 rounded-lg text-xs font-bold transition">
+                ⬇️ Télécharger PDF
+              </a>
+            `}
+            ${adminMode ? `
+              <button type="button" onclick="deleteSharedDocument('${activeDoc.id}')" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-bold transition" title="Supprimer ce document">
+                🗑️
+              </button>
+            ` : ''}
+          </div>
+        </div>
+        <div class="w-full h-[70vh] sm:h-[76vh] bg-slate-100">
+          <iframe src="${escapeHtml(embedUrl)}" class="w-full h-full border-0" loading="lazy" allow="autoplay"></iframe>
+        </div>
+      `;
+    };
+
     window.openInfirmerieModal = function() {
       initDefaultSeedIfEmpty();
       renderInfirmerieModalContent();
@@ -3637,6 +3912,7 @@ function doGet(e) {
     staff: getSheetData(ss, 'Accompagnateurs'),
     groups: getSheetData(ss, 'Groupes'),
     assignments: getSheetData(ss, 'Repartitions'),
+    documents: getSheetData(ss, 'Documents'),
     config: getSheetData(ss, 'Config')
   };
   return ContentService.createTextOutput(JSON.stringify({ status: 'ok', data: data }))
@@ -3655,6 +3931,7 @@ function doPost(e) {
     if (payload.staff) saveToSheet(ss, 'Accompagnateurs', payload.staff);
     if (payload.groups) saveToSheet(ss, 'Groupes', payload.groups);
     if (payload.assignments) saveToSheet(ss, 'Repartitions', payload.assignments);
+    if (payload.documents) saveToSheet(ss, 'Documents', payload.documents);
     if (payload.config) saveToSheet(ss, 'Config', payload.config);
     return ContentService.createTextOutput(JSON.stringify({ status: 'ok', timestamp: new Date().toISOString() }))
       .setMimeType(ContentService.MimeType.JSON);
@@ -3768,6 +4045,7 @@ function getSheetData(ss, sheetName) {
             staff: state.accompagnateurs,
             groups: state.groupTemplates,
             assignments: state.daySlots,
+            documents: state.documents,
             config: [{ staffAccessCode: getActiveStaffCode(), adminAccessCode: getActiveAdminCode() }]
           })
         });
@@ -3816,9 +4094,10 @@ function getSheetData(ss, sheetName) {
           const remoteStaff = resJson.data.staff || [];
           const remoteGroups = resJson.data.groups || [];
           const remoteAssignments = resJson.data.assignments || [];
+          const remoteDocuments = resJson.data.documents || [];
           const remoteConfig = Array.isArray(resJson.data.config) && resJson.data.config[0] ? resJson.data.config[0] : null;
 
-          const hasRemoteContent = remoteStudents.length > 0 || remoteStaff.length > 0 || remoteGroups.length > 0 || remoteAssignments.length > 0;
+          const hasRemoteContent = remoteStudents.length > 0 || remoteStaff.length > 0 || remoteGroups.length > 0 || remoteAssignments.length > 0 || remoteDocuments.length > 0;
 
           if (!silent || hasRemoteContent) {
             isRemoteUpdating = true;
@@ -3835,6 +4114,7 @@ function getSheetData(ss, sheetName) {
               ...sl,
               studentIds: Array.isArray(sl.studentIds) ? sl.studentIds : []
             }));
+            state.documents = remoteDocuments;
             if (remoteConfig) {
               if (remoteConfig.staffAccessCode) state.staffAccessCode = String(remoteConfig.staffAccessCode).trim().toUpperCase();
               if (remoteConfig.adminAccessCode) state.adminAccessCode = String(remoteConfig.adminAccessCode).trim().toUpperCase();
@@ -3948,6 +4228,9 @@ function getSheetData(ss, sheetName) {
       const badgeAcc = document.getElementById('badge-acc-count');
       if (badgeAcc) badgeAcc.textContent = state.accompagnateurs.length;
 
+      const badgeDocs = document.getElementById('badge-docs-count');
+      if (badgeDocs) badgeDocs.textContent = (state.documents || []).length;
+
       const userLabel = document.getElementById('current-user-label');
       if (userLabel) userLabel.textContent = uiState.currentUser;
 
@@ -3976,6 +4259,7 @@ function getSheetData(ss, sheetName) {
       renderRepartition();
       renderStudentsTab();
       renderAccompagnateursTab();
+      renderDocumentsTab();
       renderAdminLists();
 
       const infModal = document.getElementById('infirmerie-modal');
