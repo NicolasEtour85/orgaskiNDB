@@ -10,8 +10,9 @@
   <meta name="apple-mobile-web-app-title" content="Ski">
   <title>Ski — Gestion Collaborative Séjour Ski</title>
   <script>
-    // URL du logo personnalisé de l'application (Google Photos + repli SVG hors-ligne)
-    window.CUSTOM_APP_LOGO_URL = "https://lh3.googleusercontent.com/pw/AP1GczPZjyBxPStOi1neJm_o7ewhODhy1YHp84sNggviFS3UN-QR-_iAu58XJW_bagtBUZUBFH2b_e0eaXKk_WSFOb19CUTPG7P9ql0UI0OgB2liiR2LSyFp=w512-h512-no";
+    // URL du logo personnalisé de l'application (Google Drive + repli thumbnail & SVG hors-ligne)
+    window.CUSTOM_APP_LOGO_URL = "https://lh3.googleusercontent.com/d/1OeIlMxom76Gq5jv3FQkWMEUaCTqoJHfO=s512";
+    window.CUSTOM_APP_LOGO_FALLBACK_URL = "https://drive.google.com/thumbnail?id=1OeIlMxom76Gq5jv3FQkWMEUaCTqoJHfO&sz=w512";
 
     // Génération dynamique du manifeste PWA avec votre image personnalisée (Android & iOS)
     (function() {
@@ -46,8 +47,8 @@
           background_color: "#f8fafc",
           theme_color: "#082f49",
           icons: [
-            { src: icon192 || primaryLogoSrc, sizes: "192x192", type: mimeType || "image/jpeg", purpose: "any maskable" },
-            { src: icon512 || primaryLogoSrc, sizes: "512x512", type: mimeType || "image/jpeg", purpose: "any maskable" }
+            { src: icon192 || primaryLogoSrc, sizes: "192x192", type: mimeType || "image/png", purpose: "any maskable" },
+            { src: icon512 || primaryLogoSrc, sizes: "512x512", type: mimeType || "image/png", purpose: "any maskable" }
           ]
         };
         const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
@@ -62,30 +63,36 @@
         return;
       }
 
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = function() {
-        try {
-          const makeSquarePng = (size) => {
-            const c = document.createElement('canvas');
-            c.width = size;
-            c.height = size;
-            const ctx = c.getContext('2d');
-            const minSide = Math.min(img.width, img.height);
-            const sx = (img.width - minSide) / 2;
-            const sy = (img.height - minSide) / 2;
-            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-            return c.toDataURL('image/png');
-          };
-          injectManifest(makeSquarePng(192), makeSquarePng(512), 'image/png');
-        } catch (e) {
-          injectManifest(primaryLogoSrc, primaryLogoSrc, 'image/jpeg');
-        }
+      const loadManifestImage = (srcUrl, onFail) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = function() {
+          try {
+            const makeSquarePng = (size) => {
+              const c = document.createElement('canvas');
+              c.width = size;
+              c.height = size;
+              const ctx = c.getContext('2d');
+              const minSide = Math.min(img.width, img.height);
+              const sx = (img.width - minSide) / 2;
+              const sy = (img.height - minSide) / 2;
+              ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+              return c.toDataURL('image/png');
+            };
+            injectManifest(makeSquarePng(192), makeSquarePng(512), 'image/png');
+          } catch (e) {
+            injectManifest(srcUrl, srcUrl, 'image/png');
+          }
+        };
+        img.onerror = onFail;
+        img.src = srcUrl;
       };
-      img.onerror = function() {
-        injectManifest(fallbackSvgUrl, fallbackSvgUrl, 'image/svg+xml');
-      };
-      img.src = primaryLogoSrc;
+
+      loadManifestImage(window.CUSTOM_APP_LOGO_URL, () => {
+        loadManifestImage(window.CUSTOM_APP_LOGO_FALLBACK_URL, () => {
+          injectManifest(fallbackSvgUrl, fallbackSvgUrl, 'image/svg+xml');
+        });
+      });
     })();
   </script>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -123,7 +130,7 @@
     <div class="max-w-7xl mx-auto px-2.5 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between gap-1.5 sm:gap-2">
       <div class="flex items-center gap-2 min-w-0 shrink-0">
         <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-white/15 backdrop-blur overflow-hidden flex items-center justify-center text-lg sm:text-xl shadow-inner border border-white/30 shrink-0">
-          <img id="header-app-logo-img" src="https://lh3.googleusercontent.com/pw/AP1GczPZjyBxPStOi1neJm_o7ewhODhy1YHp84sNggviFS3UN-QR-_iAu58XJW_bagtBUZUBFH2b_e0eaXKk_WSFOb19CUTPG7P9ql0UI0OgB2liiR2LSyFp=w512-h512-no" alt="Logo Ski" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" class="w-full h-full object-cover">
+          <img id="header-app-logo-img" src="https://lh3.googleusercontent.com/d/1OeIlMxom76Gq5jv3FQkWMEUaCTqoJHfO=s512" alt="Logo Ski" onerror="if(!this.dataset.triedFallback){this.dataset.triedFallback='1';this.src='https://drive.google.com/thumbnail?id=1OeIlMxom76Gq5jv3FQkWMEUaCTqoJHfO&sz=w512';}else{this.style.display='none';this.nextElementSibling.style.display='inline';}" class="w-full h-full object-cover">
           <span style="display:none;">⛷️</span>
         </div>
         <div class="min-w-0">
@@ -708,10 +715,10 @@
         <!-- PERSONNALISATION DU LOGO DE L'APPLICATION (ADMIN) -->
         <div class="border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex items-center gap-3">
-            <img id="admin-logo-preview" src="https://lh3.googleusercontent.com/pw/AP1GczPZjyBxPStOi1neJm_o7ewhODhy1YHp84sNggviFS3UN-QR-_iAu58XJW_bagtBUZUBFH2b_e0eaXKk_WSFOb19CUTPG7P9ql0UI0OgB2liiR2LSyFp=w512-h512-no" alt="Logo actuel" class="w-12 h-12 rounded-xl object-cover border border-slate-300 shrink-0">
+            <img id="admin-logo-preview" src="https://lh3.googleusercontent.com/d/1OeIlMxom76Gq5jv3FQkWMEUaCTqoJHfO=s512" alt="Logo actuel" onerror="if(!this.dataset.triedFallback){this.dataset.triedFallback='1';this.src='https://drive.google.com/thumbnail?id=1OeIlMxom76Gq5jv3FQkWMEUaCTqoJHfO&sz=w512';}" class="w-12 h-12 rounded-xl object-cover border border-slate-300 shrink-0">
             <div>
               <h3 class="font-bold text-slate-800 text-sm">Logo & Icône d'installation smartphone</h3>
-              <p class="text-xs text-slate-500">Votre photo Google Photos est configurée. Vous pouvez aussi importer un fichier local (.jpg / .png) si besoin.</p>
+              <p class="text-xs text-slate-500">Votre logo Google Drive est configuré par défaut. Vous pouvez aussi importer un fichier local (.jpg / .png) si besoin.</p>
             </div>
           </div>
           <div class="flex flex-wrap gap-2 shrink-0">
@@ -720,7 +727,7 @@
               <input type="file" accept="image/*" onchange="handleCustomAppLogoUpload(event)" class="hidden">
             </label>
             <button type="button" onclick="resetCustomAppLogo()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition">
-              ↺ Google Photos
+              ↺ Logo par défaut
             </button>
           </div>
         </div>
@@ -1167,7 +1174,7 @@
     <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-white/20">
       <div class="p-6 bg-gradient-to-r from-alpine-900 to-alpine-700 text-white text-center space-y-2">
         <div class="w-16 h-16 mx-auto rounded-2xl bg-white/15 border-2 border-white/35 overflow-hidden flex items-center justify-center text-3xl shadow-md">
-          <img id="lock-app-logo-img" src="https://lh3.googleusercontent.com/pw/AP1GczPZjyBxPStOi1neJm_o7ewhODhy1YHp84sNggviFS3UN-QR-_iAu58XJW_bagtBUZUBFH2b_e0eaXKk_WSFOb19CUTPG7P9ql0UI0OgB2liiR2LSyFp=w512-h512-no" alt="Logo Ski" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" class="w-full h-full object-cover">
+          <img id="lock-app-logo-img" src="https://lh3.googleusercontent.com/d/1OeIlMxom76Gq5jv3FQkWMEUaCTqoJHfO=s512" alt="Logo Ski" onerror="if(!this.dataset.triedFallback){this.dataset.triedFallback='1';this.src='https://drive.google.com/thumbnail?id=1OeIlMxom76Gq5jv3FQkWMEUaCTqoJHfO&sz=w512';}else{this.style.display='none';this.nextElementSibling.style.display='inline';}" class="w-full h-full object-cover">
           <span style="display:none;">⛷️</span>
         </div>
         <h2 class="text-xl font-black tracking-tight">Ski — Accès Sécurisé</h2>
@@ -4174,7 +4181,11 @@ function getSheetData(ss, sheetName) {
     function applyLogoToUI(src) {
       ['header-app-logo-img', 'lock-app-logo-img', 'admin-logo-preview'].forEach(id => {
         const img = document.getElementById(id);
-        if (img) img.src = src;
+        if (img) {
+          delete img.dataset.triedFallback;
+          img.style.display = '';
+          img.src = src;
+        }
       });
     }
 
