@@ -358,59 +358,40 @@
       </div>
     </section>
 
-    <!-- ONGLET 3 BIS : DOSSIER (LISEUSE PDF & GOOGLE SHEETS) -->
-    <section id="tab-documents" class="tab-section hidden space-y-4">
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base sm:text-lg font-extrabold text-slate-800 flex items-center gap-2">
-              <span>📁</span> Dossier
-            </h2>
-            <p class="text-xs text-slate-500">Consultez le dossier PDF et les documents Google Sheets du séjour directement en liseuse.</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="toggleAddDocumentForm()" id="btn-toggle-add-doc" class="admin-only-el px-3.5 py-2 bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
-              ➕ Ajouter un document
-            </button>
-          </div>
-        </div>
-
-        <!-- FORMULAIRE AJOUT DOCUMENT (ADMIN) -->
-        <div id="add-document-panel" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
-          <div class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Nouveau document à afficher</div>
-          <form onsubmit="addSharedDocument(event)" class="space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Titre du document *</label>
-                <input type="text" id="doc-title-input" required placeholder="Ex: Répartition Chambres, Plan des pistes..." class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl">
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Lien Google Sheets / Google Drive / PDF</label>
-                <input type="url" id="doc-url-input" placeholder="https://docs.google.com/spreadsheets/d/..." class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl">
-              </div>
+    <!-- ONGLET 3 BIS : DOSSIER (LISEUSE PDF & GOOGLE SHEETS PLEINE HAUTEUR) -->
+    <section id="tab-documents" class="tab-section hidden space-y-3">
+      <!-- FORMULAIRE AJOUT DOCUMENT (ADMIN) -->
+      <div id="add-document-panel" class="hidden bg-white border border-slate-200 shadow-sm rounded-2xl p-4 space-y-3">
+        <div class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Nouveau document à afficher</div>
+        <form onsubmit="addSharedDocument(event)" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Titre du document *</label>
+              <input type="text" id="doc-title-input" required placeholder="Ex: Répartition Chambres, Plan des pistes..." class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl">
             </div>
-
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 border-t border-slate-200">
-              <div class="flex items-center gap-2">
-                <label class="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold rounded-xl cursor-pointer transition">
-                  📎 Ou importer un fichier PDF local
-                  <input type="file" id="doc-pdf-file-input" accept="application/pdf,.pdf" onchange="handleLocalPdfDocumentSelected(event)" class="hidden">
-                </label>
-                <span id="doc-pdf-filename" class="text-xs font-semibold text-emerald-700 truncate max-w-[180px]"></span>
-              </div>
-              <div class="flex gap-2 justify-end">
-                <button type="button" onclick="toggleAddDocumentForm(false)" class="px-3.5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-xl">Annuler</button>
-                <button type="submit" class="px-4 py-2 bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold rounded-xl shadow-sm">Enregistrer le document</button>
-              </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Lien Google Sheets / Google Drive / PDF</label>
+              <input type="url" id="doc-url-input" placeholder="https://docs.google.com/spreadsheets/d/..." class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl">
             </div>
-          </form>
-        </div>
+          </div>
 
-        <!-- SÉLECTEUR DE DOCUMENTS ENREGISTRÉS -->
-        <div id="documents-pills-bar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1"></div>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 border-t border-slate-200">
+            <div class="flex items-center gap-2">
+              <label class="px-3.5 py-2 bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold rounded-xl cursor-pointer transition">
+                📎 Ou importer un fichier PDF local
+                <input type="file" id="doc-pdf-file-input" accept="application/pdf,.pdf" onchange="handleLocalPdfDocumentSelected(event)" class="hidden">
+              </label>
+              <span id="doc-pdf-filename" class="text-xs font-semibold text-emerald-700 truncate max-w-[180px]"></span>
+            </div>
+            <div class="flex gap-2 justify-end">
+              <button type="button" onclick="toggleAddDocumentForm(false)" class="px-3.5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-xl">Annuler</button>
+              <button type="submit" class="px-4 py-2 bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold rounded-xl shadow-sm">Enregistrer le document</button>
+            </div>
+          </div>
+        </form>
       </div>
 
-      <!-- ZONE D'AFFICHAGE PLEINE LARGEUR (IFRAME GOOGLE SHEETS / PDF) -->
+      <!-- ZONE D'AFFICHAGE PLEINE LARGEUR & PLEINE HAUTEUR (IFRAME GOOGLE SHEETS / PDF) -->
       <div id="document-viewer-container" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden"></div>
     </section>
 
@@ -3130,7 +3111,7 @@
       if (!isAdminUser()) return;
       openConfirmModal(
         "Supprimer ce document ?",
-        "Le document sera retiré de l'onglet Documents pour toute l'équipe.",
+        "Le document sera retiré de l'onglet Dossier pour toute l'équipe.",
         () => {
           state.documents = (state.documents || []).filter(d => d.id !== docId);
           if (uiState.selectedDocId === docId) {
@@ -3143,24 +3124,29 @@
     };
 
     window.renderDocumentsTab = function() {
-      const pillsBar = document.getElementById('documents-pills-bar');
       const viewerContainer = document.getElementById('document-viewer-container');
-      if (!pillsBar || !viewerContainer) return;
+      if (!viewerContainer) return;
 
       const docs = state.documents || [];
       const adminMode = isAdminUser();
 
       if (docs.length === 0) {
-        pillsBar.innerHTML = '';
         viewerContainer.innerHTML = `
-          <div class="p-8 sm:p-12 text-center space-y-2">
+          <div class="p-8 sm:p-12 text-center space-y-3">
             <div class="text-4xl">📊📄</div>
             <h3 class="text-sm sm:text-base font-extrabold text-slate-800">Aucun document partagé pour le moment</h3>
             <p class="text-xs text-slate-500 max-w-md mx-auto">
               ${adminMode
-                ? "Cliquez sur « ➕ Ajouter un document » ci-dessus pour intégrer un tableau Google Sheets (chambres, car, planning) ou un PDF (plan des pistes)."
+                ? "Cliquez sur « ➕ Ajouter un document » pour intégrer un tableau Google Sheets ou un fichier PDF."
                 : "L'administrateur n'a pas encore publié de Google Sheet ou de fichier PDF dans cet espace."}
             </p>
+            ${adminMode ? `
+              <div>
+                <button type="button" onclick="toggleAddDocumentForm()" class="px-4 py-2 bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
+                  ➕ Ajouter un document
+                </button>
+              </div>
+            ` : ''}
           </div>
         `;
         return;
@@ -3170,35 +3156,44 @@
         uiState.selectedDocId = docs[0].id;
       }
 
-      pillsBar.innerHTML = docs.map(d => {
-        const isActive = d.id === uiState.selectedDocId;
-        const icon = d.kind === 'sheet' ? '📊' : '📕';
-        return `
-          <button type="button" onclick="selectSharedDocument('${d.id}')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 shrink-0 border ${isActive ? 'bg-alpine-700 text-white border-alpine-700 shadow-sm' : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'}">
-            <span>${icon}</span>
-            <span>${escapeHtml(d.title)}</span>
-          </button>
-        `;
-      }).join('');
+      const pillsHtml = docs.length > 1
+        ? `<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">${docs.map(d => {
+            const isActive = d.id === uiState.selectedDocId;
+            const icon = d.kind === 'sheet' ? '📊' : '📕';
+            return `
+              <button type="button" onclick="selectSharedDocument('${d.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 shrink-0 border ${isActive ? 'bg-alpine-700 text-white border-alpine-700 shadow-sm' : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'}">
+                <span>${icon}</span>
+                <span>${escapeHtml(d.title)}</span>
+              </button>
+            `;
+          }).join('')}</div>`
+        : '';
 
       const activeDoc = docs.find(d => d.id === uiState.selectedDocId) || docs[0];
       const { embedUrl, openUrl, kind } = formatDocumentEmbedUrl(activeDoc.url);
       const isDataPdf = activeDoc.url.startsWith('data:application/pdf');
 
       viewerContainer.innerHTML = `
-        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="text-base">${kind === 'sheet' ? '📊' : '📕'}</span>
-            <span class="font-extrabold text-xs sm:text-sm text-slate-800 truncate">${escapeHtml(activeDoc.title)}</span>
+        <div class="px-3 sm:px-4 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            ${docs.length > 1 ? pillsHtml : `
+              <span class="text-base shrink-0">${kind === 'sheet' ? '📊' : '📕'}</span>
+              <span class="font-extrabold text-xs sm:text-sm text-slate-800 truncate">${escapeHtml(activeDoc.title)}</span>
+            `}
           </div>
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            ${adminMode ? `
+              <button type="button" onclick="toggleAddDocumentForm()" class="px-2.5 py-1.5 bg-alpine-600 hover:bg-alpine-700 text-white rounded-lg text-xs font-bold transition">
+                ➕ Ajouter
+              </button>
+            ` : ''}
             ${!isDataPdf ? `
-              <a href="${escapeHtml(openUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 bg-white hover:bg-alpine-50 text-alpine-700 border border-slate-300 rounded-lg text-xs font-bold transition">
-                ↗️ Ouvrir en plein écran
+              <a href="${escapeHtml(openUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 sm:px-3 py-1.5 bg-white hover:bg-alpine-50 text-alpine-700 border border-slate-300 rounded-lg text-xs font-bold transition">
+                ↗️ Plein écran
               </a>
             ` : `
-              <a href="${embedUrl}" download="${escapeHtml(activeDoc.title)}.pdf" class="px-3 py-1.5 bg-white hover:bg-alpine-50 text-alpine-700 border border-slate-300 rounded-lg text-xs font-bold transition">
-                ⬇️ Télécharger PDF
+              <a href="${embedUrl}" download="${escapeHtml(activeDoc.title)}.pdf" class="px-2.5 sm:px-3 py-1.5 bg-white hover:bg-alpine-50 text-alpine-700 border border-slate-300 rounded-lg text-xs font-bold transition">
+                ⬇️ Télécharger
               </a>
             `}
             ${adminMode ? `
@@ -3208,7 +3203,7 @@
             ` : ''}
           </div>
         </div>
-        <div class="w-full h-[70vh] sm:h-[76vh] bg-slate-100">
+        <div class="w-full h-[80vh] sm:h-[85vh] bg-slate-100">
           <iframe src="${escapeHtml(embedUrl)}" class="w-full h-full border-0" loading="lazy" allow="autoplay"></iframe>
         </div>
       `;
@@ -4045,22 +4040,21 @@ function getSheetData(ss, sheetName) {
             staff: state.accompagnateurs,
             groups: state.groupTemplates,
             assignments: state.daySlots,
-            documents: state.documents,
+            documents: (state.documents || []).filter(d => !d.url.startsWith('data:')),
             config: [{ staffAccessCode: getActiveStaffCode(), adminAccessCode: getActiveAdminCode() }]
           })
         });
-        const resJson = await parseGoogleSheetResponse(response);
-        if (resJson.status === 'ok') {
-          const nowStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-          if (statusBadge) statusBadge.textContent = `✅ Sauvegardé à ${nowStr}`;
-          if (!silent) showToast("Données sauvegardées sur Google Sheets !");
+        const res = await parseGoogleSheetResponse(response);
+        if (res.status === 'ok') {
+          const nowStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          if (statusBadge) statusBadge.textContent = `✅ Synchronisé à ${nowStr}`;
+          if (!silent) showToast("Données sauvegardées dans Google Sheets !");
         } else {
-          throw new Error(resJson.message || "Erreur Google Sheets");
+          throw new Error(res.message || "Erreur serveur");
         }
       } catch (err) {
-        console.error(err);
-        if (statusBadge && silent) statusBadge.textContent = "⚠️ Échec sauvegarde auto";
-        if (!silent) showToast(err.message || "Échec de l'envoi vers Google Sheets", "error");
+        if (statusBadge) statusBadge.textContent = "⚠️ Échec envoi Sheets";
+        if (!silent) showToast(`Erreur Google Sheets : ${err.message}`, "error");
       } finally {
         if (btn && !silent) {
           btn.disabled = false;
@@ -4072,73 +4066,52 @@ function getSheetData(ss, sheetName) {
     window.pullFromGoogleSheets = async function(silent = false) {
       const urlInput = document.getElementById('gsheet-url-input');
       const url = ((urlInput && urlInput.value) || state.gsheetUrl || DEFAULT_GSHEET_URL).trim();
-      if (!url) return;
+      if (!url) {
+        if (!silent) showToast("Veuillez saisir l'URL Google Apps Script", "error");
+        return;
+      }
 
       const btn = document.getElementById('btn-gsheet-pull');
       const statusBadge = document.getElementById('gsheet-last-sync');
-      const syncText = document.getElementById('sync-text');
-
-      if (btn) {
+      if (btn && !silent) {
         btn.disabled = true;
         btn.textContent = "⏳ Chargement...";
       }
-      if (statusBadge && silent) statusBadge.textContent = "⏳ Synchro Google Sheets...";
-      if (syncText && silent) syncText.textContent = "Chargement...";
 
       try {
-        const fetchUrl = url + (url.includes('?') ? '&' : '?') + 'code=' + encodeURIComponent(getActiveStaffCode()) + '&t=' + Date.now();
+        const sep = url.includes('?') ? '&' : '?';
+        const fetchUrl = `${url}${sep}code=${encodeURIComponent(getActiveStaffCode())}`;
         const response = await fetch(fetchUrl, { method: 'GET', redirect: 'follow' });
-        const resJson = await parseGoogleSheetResponse(response);
-        if (resJson.status === 'ok' && resJson.data) {
-          const remoteStudents = resJson.data.students || [];
-          const remoteStaff = resJson.data.staff || [];
-          const remoteGroups = resJson.data.groups || [];
-          const remoteAssignments = resJson.data.assignments || [];
-          const remoteDocuments = resJson.data.documents || [];
-          const remoteConfig = Array.isArray(resJson.data.config) && resJson.data.config[0] ? resJson.data.config[0] : null;
-
-          const hasRemoteContent = remoteStudents.length > 0 || remoteStaff.length > 0 || remoteGroups.length > 0 || remoteAssignments.length > 0 || remoteDocuments.length > 0;
-
-          if (!silent || hasRemoteContent) {
-            isRemoteUpdating = true;
-            state.students = remoteStudents.map(s => ({
-              ...s,
-              niveau: parseInt(s.niveau, 10) || 1,
-              classe: String(s.classe || ''),
-              notes: Array.isArray(s.notes) ? s.notes : [],
-              history: Array.isArray(s.history) ? s.history : []
-            }));
-            state.accompagnateurs = remoteStaff;
-            state.groupTemplates = remoteGroups;
-            state.daySlots = remoteAssignments.map(sl => ({
-              ...sl,
-              studentIds: Array.isArray(sl.studentIds) ? sl.studentIds : []
-            }));
-            state.documents = remoteDocuments;
-            if (remoteConfig) {
-              if (remoteConfig.staffAccessCode) state.staffAccessCode = String(remoteConfig.staffAccessCode).trim().toUpperCase();
-              if (remoteConfig.adminAccessCode) state.adminAccessCode = String(remoteConfig.adminAccessCode).trim().toUpperCase();
-            }
-            initDefaultSeedIfEmpty();
-            saveLocalBackup();
-            updateLockScreenVisibility();
-            renderAll();
-            isRemoteUpdating = false;
+        const res = await parseGoogleSheetResponse(response);
+        if (res.status === 'ok' && res.data) {
+          const d = res.data;
+          isRemoteUpdating = true;
+          if (Array.isArray(d.students) && d.students.length > 0) state.students = d.students;
+          if (Array.isArray(d.staff) && d.staff.length > 0) state.accompagnateurs = d.staff;
+          if (Array.isArray(d.groups) && d.groups.length > 0) state.groupTemplates = d.groups;
+          if (Array.isArray(d.assignments)) state.daySlots = d.assignments;
+          if (Array.isArray(d.documents) && d.documents.length > 0) state.documents = d.documents;
+          if (Array.isArray(d.config) && d.config.length > 0) {
+            if (d.config[0].staffAccessCode) state.staffAccessCode = String(d.config[0].staffAccessCode).trim().toUpperCase();
+            if (d.config[0].adminAccessCode) state.adminAccessCode = String(d.config[0].adminAccessCode).trim().toUpperCase();
           }
 
+          initDefaultSeedIfEmpty();
+          saveLocalBackup();
+          renderAll();
+          isRemoteUpdating = false;
+
           const nowStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-          if (statusBadge) statusBadge.textContent = `✅ Synchronisé à ${nowStr}`;
-          if (syncText && !db) syncText.textContent = `Sheets ${nowStr}`;
-          if (!silent) showToast("Données restaurées depuis Google Sheets !");
+          if (statusBadge) statusBadge.textContent = `✅ Chargé à ${nowStr}`;
+          if (!silent) showToast("Données chargées depuis Google Sheets !");
         } else {
-          throw new Error("Format de réponse invalide");
+          throw new Error(res.message || "Réponse invalide");
         }
       } catch (err) {
-        console.error(err);
-        if (statusBadge && silent) statusBadge.textContent = "⚠️ Hors-ligne (cache local)";
-        if (!silent) showToast(err.message || "Impossible de charger depuis Google Sheets", "error");
+        isRemoteUpdating = false;
+        if (!silent) showToast(`Erreur lecture Sheets : ${err.message}`, "error");
       } finally {
-        if (btn) {
+        if (btn && !silent) {
           btn.disabled = false;
           btn.innerHTML = `<span>⬇️</span> Charger depuis Google Sheets`;
         }
@@ -4146,31 +4119,25 @@ function getSheetData(ss, sheetName) {
     };
 
     window.exportFullCSV = function() {
-      const headers = ["NOM", "Prénom", "Sexe", "Classe", "Niveau", "DateNaissance", "Resp1", "TelResp1", "Resp2", "TelResp2", "InfosMedicales", ...DAYS];
+      const headers = ["NOM", "Prénom", "Sexe", "Classe", "Niveau", "DateNaissance", "Resp1Nom", "Resp1Prenom", "Resp1Tel", "Resp2Nom", "Resp2Prenom", "Resp2Tel", "InfosMedicales", ...DAYS];
       const rows = [headers.join(";")];
 
       state.students.forEach(st => {
-        const dayValues = DAYS.map(day => {
+        const dayCols = DAYS.map(day => {
           const slot = state.daySlots.find(s => s.day === day && (s.studentIds || []).includes(st.id));
-          if (!slot) return '';
+          if (!slot) return "";
           const grp = state.groupTemplates.find(g => g.id === slot.groupTemplateId);
-          return grp ? grp.name : '';
+          return grp ? `${grp.name}${slot.isEsf ? ' [ESF]' : ''}` : "";
         });
 
         const cols = [
-          st.nom || '',
-          st.prenom || '',
-          st.sexe || '',
-          st.classe || '',
-          st.niveau || 1,
-          st.dateNaissance || '',
-          `${st.resp1Nom || ''} ${st.resp1Prenom || ''}`.trim(),
-          st.resp1Tel || '',
-          `${st.resp2Nom || ''} ${st.resp2Prenom || ''}`.trim(),
-          st.resp2Tel || '',
-          (st.medical || '').replace(/[\r\n;]+/g, ' '),
-          ...dayValues
-        ].map(v => `"${String(v).replace(/"/g, '""')}"`);
+          st.nom, st.prenom, st.sexe, st.classe, st.niveau,
+          formatDateDDMMYYYY(st.dateNaissance),
+          st.resp1Nom, st.resp1Prenom, st.resp1Tel,
+          st.resp2Nom, st.resp2Prenom, st.resp2Tel,
+          (st.medical || "").replace(/[\r\n;]+/g, " "),
+          ...dayCols
+        ].map(v => `"${String(v || "").replace(/"/g, '""')}"`);
 
         rows.push(cols.join(";"));
       });
@@ -4189,78 +4156,61 @@ function getSheetData(ss, sheetName) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
       try {
-        const dataUrl = await compressImageToDataUrl(file, 512, 0.88);
+        const dataUrl = await compressImageToDataUrl(file, 256, 0.85);
         localStorage.setItem('skischool_custom_logo_dataurl', dataUrl);
-        applyCustomLogoElements();
-        showToast("Logo mis à jour ! Réinstallez le raccourci si besoin.");
-      } catch (e) {
-        showToast("Impossible de lire l'image", "error");
+        applyLogoToUI(dataUrl);
+        showToast("Logo personnalisé enregistré !");
+      } catch (err) {
+        showToast("Impossible de charger l'image", "error");
       }
-      event.target.value = '';
     };
 
     window.resetCustomAppLogo = function() {
-      try { localStorage.removeItem('skischool_custom_logo_dataurl'); } catch (e) {}
-      applyCustomLogoElements();
-      showToast("Logo Google Photos restauré");
+      localStorage.removeItem('skischool_custom_logo_dataurl');
+      applyLogoToUI(window.CUSTOM_APP_LOGO_URL);
+      showToast("Logo par défaut restauré");
     };
 
-    function applyCustomLogoElements() {
-      let src = window.CUSTOM_APP_LOGO_URL;
-      try {
-        const saved = localStorage.getItem('skischool_custom_logo_dataurl');
-        if (saved) src = saved;
-      } catch (e) {}
+    function applyLogoToUI(src) {
       ['header-app-logo-img', 'lock-app-logo-img', 'admin-logo-preview'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) {
-          el.style.display = 'block';
-          el.src = src;
-        }
+        const img = document.getElementById(id);
+        if (img) img.src = src;
       });
     }
 
     function renderAll() {
-      applyCustomLogoElements();
-      const badgeEleves = document.getElementById('badge-eleves-count');
-      if (badgeEleves) badgeEleves.textContent = state.students.length;
-
-      const badgeAcc = document.getElementById('badge-acc-count');
-      if (badgeAcc) badgeAcc.textContent = state.accompagnateurs.length;
-
-      const badgeDocs = document.getElementById('badge-docs-count');
-      if (badgeDocs) badgeDocs.textContent = (state.documents || []).length;
-
-      const userLabel = document.getElementById('current-user-label');
-      if (userLabel) userLabel.textContent = uiState.currentUser;
-
-      const userIcon = document.getElementById('current-user-icon');
-      if (userIcon) userIcon.textContent = isAdminUser() ? '👑' : '🦺';
-
       const adminMode = isAdminUser();
+      const userLabel = document.getElementById('current-user-label');
+      const userIcon = document.getElementById('current-user-icon');
+      if (userLabel) userLabel.textContent = uiState.currentUser || 'Profil';
+      if (userIcon) userIcon.textContent = adminMode ? '👑' : '🦺';
+
       document.querySelectorAll('.admin-only-nav, .admin-only-el').forEach(el => {
         el.classList.toggle('hidden', !adminMode);
       });
 
-      const urlInput = document.getElementById('gsheet-url-input');
-      if (urlInput && !urlInput.value) {
-        urlInput.value = state.gsheetUrl || DEFAULT_GSHEET_URL;
-      }
+      const elCount = document.getElementById('badge-eleves-count');
+      const accCount = document.getElementById('badge-acc-count');
+      const docCount = document.getElementById('badge-docs-count');
+      if (elCount) elCount.textContent = state.students.length;
+      if (accCount) accCount.textContent = state.accompagnateurs.length;
+      if (docCount) docCount.textContent = (state.documents || []).length;
 
       const staffCodeInput = document.getElementById('security-staff-code-input');
-      if (staffCodeInput && document.activeElement !== staffCodeInput) {
-        staffCodeInput.value = getActiveStaffCode();
-      }
       const adminCodeInput = document.getElementById('security-admin-code-input');
-      if (adminCodeInput && document.activeElement !== adminCodeInput) {
-        adminCodeInput.value = getActiveAdminCode();
+      if (staffCodeInput && document.activeElement !== staffCodeInput) staffCodeInput.value = getActiveStaffCode();
+      if (adminCodeInput && document.activeElement !== adminCodeInput) adminCodeInput.value = getActiveAdminCode();
+
+      const gsheetInput = document.getElementById('gsheet-url-input');
+      if (gsheetInput && document.activeElement !== gsheetInput) {
+        gsheetInput.value = state.gsheetUrl || DEFAULT_GSHEET_URL;
       }
 
-      renderRepartition();
-      renderStudentsTab();
-      renderAccompagnateursTab();
-      renderDocumentsTab();
-      renderAdminLists();
+      if (uiState.currentTab === 'repartition') renderRepartition();
+      if (uiState.currentTab === 'eleves') renderStudentsTab();
+      if (uiState.currentTab === 'accompagnateurs') renderAccompagnateursTab();
+      if (uiState.currentTab === 'documents') renderDocumentsTab();
+      if (uiState.currentTab === 'donnees') renderAdminLists();
 
       const infModal = document.getElementById('infirmerie-modal');
       if (infModal && !infModal.classList.contains('hidden')) {
@@ -4269,21 +4219,22 @@ function getSheetData(ss, sheetName) {
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      const savedLogo = localStorage.getItem('skischool_custom_logo_dataurl');
+      if (savedLogo) applyLogoToUI(savedLogo);
+
       loadLocalBackup();
-      const unlocked = restoreAuthSession();
+      restoreAuthSession();
       updateLockScreenVisibility();
-      if (unlocked) {
+
+      if (isAppUnlocked()) {
         renderAll();
         initRealtimeSync();
         pullFromGoogleSheets(true);
       } else {
-        pullFromGoogleSheets(true);
+        pullFromGoogleSheets(true).then(() => {
+          populateLockScreenProfiles();
+        });
       }
-      setInterval(() => {
-        if (document.visibilityState === 'visible' && !autoGSheetTimer) {
-          pullFromGoogleSheets(true);
-        }
-      }, 45000);
     });
   </script>
 </body>
