@@ -933,6 +933,16 @@
           <label class="block text-xs font-bold text-slate-700 mb-1">Créneau / Secteur (optionnel)</label>
           <input type="text" id="slot-note-input" placeholder="Ex: Journée complète / Secteur Débutants" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
         </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">🚌 Horaire Aller</label>
+            <input type="time" id="slot-aller-input" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white font-semibold">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">🏠 Horaire Retour</label>
+            <input type="time" id="slot-retour-input" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white font-semibold">
+          </div>
+        </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeModal('slot-modal')" class="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl">Annuler</button>
           <button type="submit" class="px-4 py-2 bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold rounded-xl">Enregistrer</button>
@@ -1818,6 +1828,8 @@
             coAccId: '',
             isEsf: false,
             note: 'Suivi santé / Repos chalet',
+            horaireAller: '',
+            horaireRetour: '',
             studentIds: []
           });
         }
@@ -1855,6 +1867,8 @@
               coAccId: ps.coAccId || '',
               isEsf: Boolean(ps.isEsf),
               note: ps.note || '',
+              horaireAller: ps.horaireAller || '',
+              horaireRetour: ps.horaireRetour || '',
               studentIds: clonedStudents
             });
 
@@ -1932,6 +1946,38 @@
       const note = document.getElementById('slot-note-input').value.trim();
 
       if (editId) {
+        const existing = state.daySlots.find(s => s.id === editId);
+        if (existing) {
+          grpSelect.value = existing.groupTemplateId;
+          document.getElementById('slot-acc-select').value = existing.accId || (state.accompagnateurs[0] ? state.accompagnateurs[0].id : '');
+          document.getElementById('slot-coacc-select').value = existing.coAccId || '';
+          document.getElementById('slot-esf-checkbox').checked = Boolean(existing.isEsf);
+          document.getElementById('slot-note-input').value = existing.note || '';
+          document.getElementById('slot-aller-input').value = existing.horaireAller || '';
+          document.getElementById('slot-retour-input').value = existing.horaireRetour || '';
+        }
+      } else {
+        document.getElementById('slot-esf-checkbox').checked = false;
+        document.getElementById('slot-note-input').value = '';
+        document.getElementById('slot-aller-input').value = '';
+        document.getElementById('slot-retour-input').value = '';
+      }
+
+      document.getElementById('slot-modal').classList.remove('hidden');
+    };
+
+    window.saveDaySlot = function(e) {
+      e.preventDefault();
+      const editId = document.getElementById('slot-edit-id').value;
+      const groupTemplateId = document.getElementById('slot-group-select').value;
+      const accId = document.getElementById('slot-acc-select').value;
+      const coAccId = document.getElementById('slot-coacc-select').value;
+      const isEsf = document.getElementById('slot-esf-checkbox').checked;
+      const note = document.getElementById('slot-note-input').value.trim();
+      const horaireAller = document.getElementById('slot-aller-input').value.trim();
+      const horaireRetour = document.getElementById('slot-retour-input').value.trim();
+
+      if (editId) {
         const slot = state.daySlots.find(s => s.id === editId);
         if (slot) {
           slot.groupTemplateId = groupTemplateId;
@@ -1939,6 +1985,8 @@
           slot.coAccId = coAccId;
           slot.isEsf = isEsf;
           slot.note = note;
+          slot.horaireAller = horaireAller;
+          slot.horaireRetour = horaireRetour;
         }
       } else {
         state.daySlots.push({
@@ -1949,6 +1997,8 @@
           coAccId,
           isEsf,
           note,
+          horaireAller,
+          horaireRetour,
           studentIds: []
         });
       }
@@ -1957,6 +2007,102 @@
       persistState();
       showToast(editId ? "Groupe mis à jour" : `Groupe créé pour ${uiState.currentDay}`);
     };
+
+    function canEditSlotSchedule(slot) {
+      if (!slot) return false;
+      if (isAdminUser()) return true;
+      const uNorm = normalizeKey(uiState.currentUser);
+      if (!uNorm) return false;
+      const staffMatch = getCurrentStaffMatch();
+      if (staffMatch && (slot.accId === staffMatch.id || slot.coAccId === staffMatch.id)) return true;
+      const acc = state.accompagnateurs.find(a => a.id === slot.accId);
+      const coAcc = state.accompagnateurs.find(a => a.id === slot.coAccId);
+      const accFull = acc ? normalizeKey(`${acc.prenom} ${acc.nom}`) : '';
+      const coAccFull = coAcc ? normalizeKey(`${coAcc.prenom} ${coAcc.nom}`) : '';
+      return (accFull && accFull === uNorm) || (coAccFull && coAccFull === uNorm);
+    }
+
+    window.updateSlotSchedule = function(slotId, field, value) {
+      const slot = state.daySlots.find(s => s.id === slotId);
+      if (!slot) return;
+      if (!canEditSlotSchedule(slot)) {
+        showToast("Seul l'accompagnateur de ce groupe peut modifier les horaires", "info");
+        renderAll();
+        return;
+      }
+      if (field === 'aller') {
+        slot.horaireAller = (value || '').trim();
+        persistState();
+        showToast(slot.horaireAller ? `Horaire Aller enregistré : ${slot.horaireAller}` : "Horaire Aller effacé");
+      } else if (field === 'retour') {
+        slot.horaireRetour = (value || '').trim();
+        persistState();
+        showToast(slot.horaireRetour ? `Horaire Retour enregistré : ${slot.horaireRetour}` : "Horaire Retour effacé");
+      }
+    };
+
+    window.stampSlotScheduleNow = function(slotId, field) {
+      const slot = state.daySlots.find(s => s.id === slotId);
+      if (!slot) return;
+      if (!canEditSlotSchedule(slot)) {
+        showToast("Seul l'accompagnateur de ce groupe peut horodater les horaires", "info");
+        return;
+      }
+      const nowStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      updateSlotSchedule(slotId, field, nowStr);
+    };
+
+    function renderSlotScheduleBar(slot, isEnlarged = false) {
+      const editable = canEditSlotSchedule(slot);
+      const allerVal = slot.horaireAller || '';
+      const retourVal = slot.horaireRetour || '';
+      const padClass = isEnlarged ? 'px-4 py-3' : 'px-3.5 py-2.5';
+      const labelClass = isEnlarged ? 'text-xs sm:text-sm' : 'text-[11px]';
+      const inputClass = isEnlarged ? 'text-sm sm:text-base px-2.5 py-1.5' : 'text-xs px-2 py-1';
+      const nowBtnClass = isEnlarged ? 'px-2.5 py-1.5 text-xs' : 'px-2 py-1 text-[11px]';
+
+      return `
+        <div class="bg-slate-900/15 border-t border-white/20 ${padClass} grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="bg-white/95 text-slate-900 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 shadow-sm">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-sm shrink-0">🚌</span>
+              <span class="${labelClass} font-extrabold uppercase tracking-wide text-alpine-900 shrink-0">Aller</span>
+            </div>
+            ${editable ? `
+              <div class="flex items-center gap-1.5 shrink-0">
+                <input type="time" value="${escapeHtml(allerVal)}" onchange="updateSlotSchedule('${slot.id}', 'aller', this.value)" aria-label="Horaire Aller" class="${inputClass} font-mono font-extrabold bg-slate-100 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:ring-2 focus:ring-alpine-500 focus:outline-none">
+                <button type="button" onclick="stampSlotScheduleNow('${slot.id}', 'aller')" class="${nowBtnClass} bg-alpine-600 hover:bg-alpine-700 text-white font-extrabold rounded-lg transition shrink-0" title="Enregistrer l'heure actuelle pour l'Aller">
+                  🕒 Maintenant
+                </button>
+              </div>
+            ` : `
+              <span class="${isEnlarged ? 'text-sm sm:text-base' : 'text-xs'} font-mono font-black px-2.5 py-1 rounded-lg ${allerVal ? 'bg-emerald-100 text-emerald-900 border border-emerald-300' : 'bg-slate-100 text-slate-400'}">
+                ${allerVal ? escapeHtml(allerVal) : 'Non renseigné'}
+              </span>
+            `}
+          </div>
+
+          <div class="bg-white/95 text-slate-900 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 shadow-sm">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-sm shrink-0">🏠</span>
+              <span class="${labelClass} font-extrabold uppercase tracking-wide text-amber-900 shrink-0">Retour</span>
+            </div>
+            ${editable ? `
+              <div class="flex items-center gap-1.5 shrink-0">
+                <input type="time" value="${escapeHtml(retourVal)}" onchange="updateSlotSchedule('${slot.id}', 'retour', this.value)" aria-label="Horaire Retour" class="${inputClass} font-mono font-extrabold bg-slate-100 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:ring-2 focus:ring-alpine-500 focus:outline-none">
+                <button type="button" onclick="stampSlotScheduleNow('${slot.id}', 'retour')" class="${nowBtnClass} bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold rounded-lg transition shrink-0" title="Enregistrer l'heure actuelle pour le Retour">
+                  🕒 Maintenant
+                </button>
+              </div>
+            ` : `
+              <span class="${isEnlarged ? 'text-sm sm:text-base' : 'text-xs'} font-mono font-black px-2.5 py-1 rounded-lg ${retourVal ? 'bg-amber-100 text-amber-950 border border-amber-300' : 'bg-slate-100 text-slate-400'}">
+                ${retourVal ? escapeHtml(retourVal) : 'Non renseigné'}
+              </span>
+            `}
+          </div>
+        </div>
+      `;
+    }
 
     window.deleteDaySlot = function(slotId) {
       openConfirmModal(
@@ -2015,6 +2161,8 @@
         coAccId: slot.coAccId || '',
         isEsf: Boolean(slot.isEsf),
         note: slot.note || '',
+        horaireAller: slot.horaireAller || '',
+        horaireRetour: slot.horaireRetour || '',
         studentIds: clonedStudents
       });
 
@@ -2499,6 +2647,8 @@
               </div>
             </div>
 
+            ${!isInfirmerie ? `<div class="${colorStyle.header}">${renderSlotScheduleBar(slot, isEnlargedStaff)}</div>` : ''}
+
             <div class="divide-y divide-slate-100 ${listPad} flex-1">
               ${slotStudents.length === 0
                 ? `<div class="py-6 text-center ${isEnlargedStaff ? 'text-sm' : 'text-xs'} text-slate-400">Aucun élève affecté dans ce groupe.</div>`
@@ -2893,23 +3043,26 @@
 
         detailEl.innerHTML = `
           <div class="space-y-4">
-            <div class="${colorStyle.header} rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div class="text-xs font-bold uppercase tracking-wider opacity-90">${escapeHtml(selectedSlot.day)}</div>
-                <h3 class="text-xl sm:text-2xl font-extrabold flex items-center gap-2 flex-wrap mt-0.5">
-                  <span>${escapeHtml(grp.name)}</span>
-                  ${selectedSlot.isEsf ? '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-red-600 text-white border border-amber-300 rounded-lg text-xs font-black shadow-sm">⛷️ ESF</span>' : ''}
-                </h3>
-                <div class="text-xs sm:text-sm opacity-95 mt-1">
-                  ${refAcc ? `🦺 Réf. : <strong>${escapeHtml(refAcc.prenom)} ${escapeHtml(refAcc.nom)}</strong>` : '🦺 Sans référent'}
-                  ${coAcc ? ` • Co-acc. : <strong>${escapeHtml(coAcc.prenom)} ${escapeHtml(coAcc.nom)}</strong>` : ''}
+            <div class="${colorStyle.header} rounded-2xl overflow-hidden">
+              <div class="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div class="text-xs font-bold uppercase tracking-wider opacity-90">${escapeHtml(selectedSlot.day)}</div>
+                  <h3 class="text-xl sm:text-2xl font-extrabold flex items-center gap-2 flex-wrap mt-0.5">
+                    <span>${escapeHtml(grp.name)}</span>
+                    ${selectedSlot.isEsf ? '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-red-600 text-white border border-amber-300 rounded-lg text-xs font-black shadow-sm">⛷️ ESF</span>' : ''}
+                  </h3>
+                  <div class="text-xs sm:text-sm opacity-95 mt-1">
+                    ${refAcc ? `🦺 Réf. : <strong>${escapeHtml(refAcc.prenom)} ${escapeHtml(refAcc.nom)}</strong>` : '🦺 Sans référent'}
+                    ${coAcc ? ` • Co-acc. : <strong>${escapeHtml(coAcc.prenom)} ${escapeHtml(coAcc.nom)}</strong>` : ''}
+                  </div>
+                  ${selectedSlot.note ? `<div class="text-xs opacity-90 mt-1">📍 ${escapeHtml(selectedSlot.note)}</div>` : ''}
                 </div>
-                ${selectedSlot.note ? `<div class="text-xs opacity-90 mt-1">📍 ${escapeHtml(selectedSlot.note)}</div>` : ''}
+                <div class="flex flex-col items-center justify-center rounded-xl bg-black/25 border border-white/25 px-4 py-2 min-w-[74px]">
+                  <span class="text-2xl sm:text-3xl font-black leading-none">${slotStudents.length}</span>
+                  <span class="text-[11px] font-bold uppercase tracking-wider opacity-90 mt-0.5">${slotStudents.length > 1 ? 'élèves' : 'élève'}</span>
+                </div>
               </div>
-              <div class="flex flex-col items-center justify-center rounded-xl bg-black/25 border border-white/25 px-4 py-2 min-w-[74px]">
-                <span class="text-2xl sm:text-3xl font-black leading-none">${slotStudents.length}</span>
-                <span class="text-[11px] font-bold uppercase tracking-wider opacity-90 mt-0.5">${slotStudents.length > 1 ? 'élèves' : 'élève'}</span>
-              </div>
+              ${renderSlotScheduleBar(selectedSlot, true)}
             </div>
 
             <div class="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
@@ -2974,6 +3127,9 @@
               : assignedSlots.map(s => {
                   const grp = state.groupTemplates.find(g => g.id === s.groupTemplateId);
                   const role = s.accId === selected.id ? 'Référent' : 'Co-accompagnateur';
+                  const scheduleTag = (s.horaireAller || s.horaireRetour)
+                    ? ` • 🚌 ${escapeHtml(s.horaireAller || '--:--')} / 🏠 ${escapeHtml(s.horaireRetour || '--:--')}`
+                    : '';
                   return `
                     <div onclick="openAccompagnateurSlotDetail('${s.id}')" class="p-3 bg-slate-50 hover:bg-alpine-50/70 border border-slate-200 rounded-xl flex items-center justify-between gap-2 cursor-pointer transition">
                       <div>
@@ -2981,7 +3137,7 @@
                           <span>${escapeHtml(s.day)} — ${escapeHtml(grp ? grp.name : 'Groupe')}</span>
                           ${s.isEsf ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 bg-red-600 text-white border border-amber-300 rounded-md text-[11px] font-black shadow-sm">⛷️ ESF</span>' : ''}
                         </div>
-                        <div class="text-xs text-slate-500 mt-0.5">${role} • ${(s.studentIds || []).length} élève(s)</div>
+                        <div class="text-xs text-slate-500 mt-0.5">${role} • ${(s.studentIds || []).length} élève(s)${scheduleTag}</div>
                       </div>
                       <button type="button" onclick="event.stopPropagation(); openAccompagnateurSlotDetail('${s.id}');" class="px-3 py-1.5 bg-white border border-slate-300 hover:bg-alpine-600 hover:text-white hover:border-alpine-600 text-xs font-bold rounded-lg transition">Ouvrir</button>
                     </div>
