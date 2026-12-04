@@ -2277,33 +2277,68 @@
       const followingDays = currentDayIdx >= 0 ? DAYS.slice(currentDayIdx + 1) : [];
       const cascadeCb = document.getElementById('move-cascade-days-checkbox');
       const cascadeHint = document.getElementById('move-cascade-days-hint');
-      if (cascadeCb && cascadeHint) {
+      if (cascadeCb) {
         cascadeCb.checked = followingDays.length > 0;
         cascadeCb.disabled = followingDays.length === 0;
+      }
+      if (cascadeHint) {
         cascadeHint.textContent = followingDays.length > 0
-          ? `Bascule automatiquement l'élève dans ce même groupe pour ${followingDays.join(', ')} (décochez si passage temporaire à l'infirmerie).`
-          : "Dernier jour du séjour : aucun jour suivant à mettre à jour.";
+          ? `Bascule automatiquement l'élève dans ce même groupe pour : ${followingDays.join(', ')} (décochez si passage temporaire à l'infirmerie).`
+          : "Dernier jour du séjour (aucun jour suivant à répercuter).";
       }
 
-      const daySlots = state.daySlots.filter(s => s.day === uiState.currentDay && s.id !== fromSlotId);
-      const sel = document.getElementById('move-target-slot-select');
-      sel.innerHTML = daySlots.length > 0
-        ? daySlots.map(s => {
-            const grp = state.groupTemplates.find(g => g.id === s.groupTemplateId);
-            const acc = state.accompagnateurs.find(a => a.id === s.accId);
-            return `<option value="${s.id}">${escapeHtml(grp ? grp.name : 'Groupe')} — ${escapeHtml(acc ? acc.prenom + ' ' + acc.nom : '')}</option>`;
-          }).join('')
-        : `<option value="">Aucun autre groupe créé ce jour</option>`;
+      const targetSelect = document.getElementById('move-target-slot-select');
+      const otherSlots = state.daySlots.filter(s => s.day === uiState.currentDay && s.id !== fromSlotId);
+      targetSelect.innerHTML = otherSlots.map(s => {
+        const grp = state.groupTemplates.find(g => g.id === s.groupTemplateId);
+        const acc = state.accompagnateurs.find(a => a.id === s.accId);
+        return `<option value="${s.id}">${escapeHtml(grp ? grp.name : 'Groupe')}${s.isEsf ? ' [ESF]' : ''}${acc ? ' (' + escapeHtml(acc.prenom + ' ' + acc.nom) + ')' : ''}</option>`;
+      }).join('');
 
       document.getElementById('move-student-modal').classList.remove('hidden');
     };
 
+    function persistScheduleImmediate() {
+      saveLocalBackup();
+      if (db && !isRemoteUpdating) {
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const stateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'skischool', 'main');
+        setDoc(stateDocRef, {
+          students: state.students,
+          accompagnateurs: state.accompagnateurs,
+          groupTemplates: state.groupTemplates,
+          daySlots: state.daySlots,
+          documents: state.documents,
+          staffAccessCode: state.staffAccessCode,
+          adminAccessCode: state.adminAccessCode,
+          updatedAt: Date.now()
+        }).catch(err => console.warn("Erreur écriture Firestore:", err));
+      }
+      if (!isRemoteUpdating) {
+        if (autoGSheetTimer) clearTimeout(autoGSheetTimer);
+        pushToGoogleSheets(true);
+      }
+    }
+
+    function formatTimeHHMM(rawTime) {
+      if (!rawTime) return '';
+      const str = String(rawTime).trim();
+      if (/^\d{1,2}:\d{2}$/.test(str)) {
+        const [h, m] = str.split(':');
+        return `${h.padStart(2, '0')}:${m}`;
+      }
+      if (str.includes('T')) {
+        const dt = new Date(str);
+        if (!isNaN(dt.getTime())) {
+          return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+        }
+      }
+      const match = str.match(/(\d{1,2}):(\d{2})/);
+      return match ? `${match[1].padStart(2, '0')}:${match[2]}` : '';
+    }
+
     window.confirmMoveStudent = function() {
       const targetSlotId = document.getElementById('move-target-slot-select').value;
-      if (!targetSlotId) {
-        showToast("Aucun groupe de destination disponible", "error");
-        return;
-      }
       const fromSlot = state.daySlots.find(s => s.id === uiState.movingFromSlotId);
       const toSlot = state.daySlots.find(s => s.id === targetSlotId);
       const st = state.students.find(s => s.id === uiState.movingStudentId);
@@ -4252,7 +4287,13 @@ function getSheetData(ss, sheetName) {
           if (Array.isArray(d.students) && d.students.length > 0) state.students = d.students;
           if (Array.isArray(d.staff) && d.staff.length > 0) state.accompagnateurs = d.staff;
           if (Array.isArray(d.groups) && d.groups.length > 0) state.groupTemplates = d.groups;
-          if (Array.isArray(d.assignments)) state.daySlots = d.assignments;
+          if (Array.isArray(d.assignments)) {
+            state.daySlots = d.assignments.map(s => ({
+              ...s,
+              horaireAller: formatTimeHHMM(s.horaireAller),
+              horaireRetour: formatTimeHHMM(s.horaireRetour)
+            }));
+          }
           if (Array.isArray(d.documents) && d.documents.length > 0) state.documents = d.documents;
           if (Array.isArray(d.config) && d.config.length > 0) {
             if (d.config[0].staffAccessCode) state.staffAccessCode = String(d.config[0].staffAccessCode).trim().toUpperCase();
