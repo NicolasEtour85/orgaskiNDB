@@ -197,6 +197,9 @@
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 lg:pb-0" id="days-selector"></div>
 
         <div id="admin-day-actions" class="flex flex-wrap items-center gap-2">
+          <button onclick="exportGroupsByDayCSV(uiState.currentDay)" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition" title="Exporter les groupes et élèves de ce jour en CSV">
+            <span>📥</span> CSV du jour
+          </button>
           <button onclick="duplicatePreviousDay()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
             <span>📋</span> Copier le jour précédent
           </button>
@@ -704,12 +707,31 @@
 
         <div class="border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 class="font-bold text-slate-800 text-sm">Exportation CSV complète</h3>
+            <h3 class="font-bold text-slate-800 text-sm">Exportation CSV complète (par élève)</h3>
             <p class="text-xs text-slate-500">Téléchargez l'ensemble des élèves avec leurs groupes affectés du Lundi au Jeudi.</p>
           </div>
           <button onclick="exportFullCSV()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold rounded-xl shrink-0 transition">
             📥 Exporter tout en CSV
           </button>
+        </div>
+
+        <div class="border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-alpine-50/40">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">Exportation CSV des élèves par groupe et par jour</h3>
+            <p class="text-xs text-slate-500">Génère un fichier CSV classé par jour puis par groupe (avec accompagnateurs, ESF, horaires Aller/Retour et élèves).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <select id="export-groups-day-select" class="px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-bold text-slate-800">
+              <option value="all">Tous les jours (Lundi → Jeudi)</option>
+              <option value="Lundi">Lundi uniquement</option>
+              <option value="Mardi">Mardi uniquement</option>
+              <option value="Mercredi">Mercredi uniquement</option>
+              <option value="Jeudi">Jeudi uniquement</option>
+            </select>
+            <button onclick="exportGroupsByDayCSV()" class="px-4 py-2.5 bg-alpine-600 hover:bg-alpine-700 text-white text-xs sm:text-sm font-bold rounded-xl shrink-0 transition shadow-sm">
+              📋 Exporter par groupe / jour
+            </button>
+          </div>
         </div>
 
         <!-- PERSONNALISATION DU LOGO DE L'APPLICATION (ADMIN) -->
@@ -4354,6 +4376,110 @@ function getSheetData(ss, sheetName) {
       a.click();
       URL.revokeObjectURL(url);
       showToast("Export CSV téléchargé !");
+    };
+
+    window.exportGroupsByDayCSV = function(forcedDay = null) {
+      if (!isAdminUser()) return;
+      const selectedDay = forcedDay || document.getElementById('export-groups-day-select')?.value || 'all';
+      const targetDays = selectedDay === 'all' ? DAYS : [selectedDay];
+
+      const headers = [
+        "Jour",
+        "Groupe",
+        "ESF",
+        "Accompagnateur Référent",
+        "Co-Accompagnateur",
+        "Secteur / Note",
+        "Horaire Aller",
+        "Horaire Retour",
+        "Effectif Groupe",
+        "NOM Élève",
+        "Prénom Élève",
+        "Sexe",
+        "Classe",
+        "Niveau Ski",
+        "Date Naissance",
+        "Resp1 Téléphone",
+        "Resp2 Téléphone",
+        "Infos Médicales"
+      ];
+      const rows = [headers.join(";")];
+      let exportedRowsCount = 0;
+
+      targetDays.forEach(day => {
+        const daySlots = state.daySlots
+          .filter(s => s.day === day)
+          .sort((a, b) => {
+            const gA = state.groupTemplates.find(g => g.id === a.groupTemplateId)?.name || '';
+            const gB = state.groupTemplates.find(g => g.id === b.groupTemplateId)?.name || '';
+            return gA.localeCompare(gB);
+          });
+
+        daySlots.forEach(slot => {
+          const grp = state.groupTemplates.find(g => g.id === slot.groupTemplateId);
+          const groupName = grp ? grp.name : 'Groupe';
+          const acc = state.accompagnateurs.find(a => a.id === slot.accId);
+          const coAcc = state.accompagnateurs.find(a => a.id === slot.coAccId);
+          const accName = acc ? `${acc.prenom} ${acc.nom}` : '';
+          const coAccName = coAcc ? `${coAcc.prenom} ${coAcc.nom}` : '';
+          const esfLabel = slot.isEsf ? 'Oui' : 'Non';
+
+          const slotStudents = (slot.studentIds || [])
+            .map(id => state.students.find(s => s.id === id))
+            .filter(Boolean)
+            .sort((a, b) => a.nom.localeCompare(b.nom) || a.prenom.localeCompare(b.prenom));
+
+          if (slotStudents.length === 0) {
+            const emptyCols = [
+              day, groupName, esfLabel, accName, coAccName,
+              slot.note || '', slot.horaireAller || '', slot.horaireRetour || '',
+              0, '', '', '', '', '', '', '', '', ''
+            ].map(v => `"${String(v || "").replace(/"/g, '""')}"`);
+            rows.push(emptyCols.join(";"));
+            exportedRowsCount++;
+          } else {
+            slotStudents.forEach(st => {
+              const cols = [
+                day,
+                groupName,
+                esfLabel,
+                accName,
+                coAccName,
+                slot.note || '',
+                slot.horaireAller || '',
+                slot.horaireRetour || '',
+                slotStudents.length,
+                st.nom,
+                st.prenom,
+                st.sexe,
+                st.classe,
+                st.niveau,
+                formatDateDDMMYYYY(st.dateNaissance),
+                st.resp1Tel || '',
+                st.resp2Tel || '',
+                (st.medical || "").replace(/[\r\n;]+/g, " ")
+              ].map(v => `"${String(v || "").replace(/"/g, '""')}"`);
+              rows.push(cols.join(";"));
+              exportedRowsCount++;
+            });
+          }
+        });
+      });
+
+      if (exportedRowsCount === 0) {
+        showToast("Aucun groupe configuré pour la sélection", "info");
+        return;
+      }
+
+      const fileSuffix = selectedDay === 'all' ? 'semaine' : selectedDay.toLowerCase();
+      const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `eleves_par_groupe_${fileSuffix}_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Export CSV (${selectedDay === 'all' ? 'toute la semaine' : selectedDay}) téléchargé !`);
     };
 
     window.handleCustomAppLogoUpload = async function(event) {
