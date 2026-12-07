@@ -197,7 +197,7 @@
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 lg:pb-0" id="days-selector"></div>
 
         <div id="admin-day-actions" class="flex flex-wrap items-center gap-2">
-          <button onclick="exportGroupsByDayCSV(uiState.currentDay)" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition" title="Exporter les groupes et élèves de ce jour en CSV">
+          <button onclick="exportGroupsByDayCSV()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition" title="Exporter les groupes et élèves de ce jour en CSV">
             <span>📥</span> CSV du jour
           </button>
           <button onclick="duplicatePreviousDay()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
@@ -728,7 +728,7 @@
               <option value="Mercredi">Mercredi uniquement</option>
               <option value="Jeudi">Jeudi uniquement</option>
             </select>
-            <button onclick="exportGroupsByDayCSV()" class="px-4 py-2.5 bg-alpine-600 hover:bg-alpine-700 text-white text-xs sm:text-sm font-bold rounded-xl shrink-0 transition shadow-sm">
+            <button onclick="exportGroupsByDayCSV(document.getElementById('export-groups-day-select').value)" class="px-4 py-2.5 bg-alpine-600 hover:bg-alpine-700 text-white text-xs sm:text-sm font-bold rounded-xl shrink-0 transition shadow-sm">
               📋 Exporter par groupe / jour
             </button>
           </div>
@@ -4380,7 +4380,7 @@ function getSheetData(ss, sheetName) {
 
     window.exportGroupsByDayCSV = function(forcedDay = null) {
       if (!isAdminUser()) return;
-      const selectedDay = forcedDay || document.getElementById('export-groups-day-select')?.value || 'all';
+      const selectedDay = forcedDay || uiState.currentDay || 'all';
       const targetDays = selectedDay === 'all' ? DAYS : [selectedDay];
 
       const headers = [
