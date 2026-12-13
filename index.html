@@ -502,7 +502,7 @@
             </label>
           </div>
 
-          <div id="csv-mapping-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
 
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-alpine-200">
             <button type="button" onclick="document.getElementById('csv-mapping-panel').classList.add('hidden')" class="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold rounded-xl">
@@ -565,18 +565,18 @@
 
       <!-- ACCOMPAGNATEURS ET NOMS DE GROUPES -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-4">
-          <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
-            <span>🦺</span> Accompagnateurs (<span id="admin-acc-count">0</span>)
-          </h2>
-
-          <form onsubmit="addAccompagnateur(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <input type="text" id="acc-nom" required placeholder="NOM (ex: BERNARD)" class="px-3 py-2 text-sm border border-slate-300 rounded-xl uppercase">
-            <input type="text" id="acc-prenom" required placeholder="Prénom (ex: Sophie)" class="px-3 py-2 text-sm border border-slate-300 rounded-xl">
-            <div class="flex gap-1.5">
+          <form onsubmit="addAccompagnateur(event)" class="space-y-2">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input type="text" id="acc-nom" required placeholder="NOM (ex: BERNARD)" class="px-3 py-2 text-sm border border-slate-300 rounded-xl uppercase">
+              <input type="text" id="acc-prenom" required placeholder="Prénom (ex: Sophie)" class="px-3 py-2 text-sm border border-slate-300 rounded-xl">
               <input type="tel" id="acc-tel" required placeholder="06 12 34 56 78" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
-              <button type="submit" class="px-3.5 py-2 bg-alpine-600 hover:bg-alpine-700 text-white font-bold rounded-xl text-sm shrink-0">
-                +
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+              <input type="text" id="acc-chaussures" placeholder="👢 Chaussures" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl">
+              <input type="text" id="acc-ski" placeholder="🎿 Skis" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl">
+              <input type="text" id="acc-casque" placeholder="🪖 Casque" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl">
+              <button type="submit" class="px-3.5 py-1.5 bg-alpine-600 hover:bg-alpine-700 text-white font-bold rounded-xl text-xs">
+                + Ajouter
               </button>
             </div>
           </form>
@@ -823,8 +823,34 @@
             <input type="text" id="modal-st-dob" placeholder="JJ/MM/AAAA" class="w-full px-3 py-1.5 text-sm bg-white border border-slate-300 rounded-lg">
           </div>
           <button onclick="saveStudentIdentityAndGuardians()" class="px-3.5 py-2 bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold rounded-lg transition shrink-0">
-            💾 Enregistrer date & responsables
+            💾 Enregistrer fiche & matériel
           </button>
+        </div>
+
+        <!-- ÉQUIPEMENT SKI DE L'ÉLÈVE (CHAUSSURES, SKI, CASQUE) -->
+        <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-sm font-extrabold text-amber-950 flex items-center gap-1.5">
+              <span>🎿</span> Matériel & Équipement attribué
+            </h4>
+            <button type="button" onclick="saveStudentIdentityAndGuardians()" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold rounded-lg transition">
+              💾 Enregistrer matériel
+            </button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-amber-950 uppercase mb-1">👢 Chaussures</label>
+              <input type="text" id="modal-st-chaussures" placeholder="Ex: 38 / N°14" class="w-full px-2.5 py-1.5 text-xs font-bold bg-white border border-amber-300 rounded-lg text-slate-900">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-amber-950 uppercase mb-1">🎿 Skis</label>
+              <input type="text" id="modal-st-ski" placeholder="Ex: 140 cm / N°22" class="w-full px-2.5 py-1.5 text-xs font-bold bg-white border border-amber-300 rounded-lg text-slate-900">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-amber-950 uppercase mb-1">🪖 Casque</label>
+              <input type="text" id="modal-st-casque" placeholder="Ex: M / N°08" class="w-full px-2.5 py-1.5 text-xs font-bold bg-white border border-amber-300 rounded-lg text-slate-900">
+            </div>
+          </div>
         </div>
 
         <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-3.5 space-y-3">
@@ -1128,6 +1154,20 @@
             <option value="5">5 : Capable de descendre une piste rouge</option>
             <option value="6">6 : Capable de descendre une piste noire</option>
           </select>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">👢 Chaussures</label>
+            <input type="text" id="new-st-chaussures" placeholder="Ex: 38 / N°14" class="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-xl">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">🎿 Skis</label>
+            <input type="text" id="new-st-ski" placeholder="Ex: 140 / N°22" class="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-xl">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">🪖 Casque</label>
+            <input type="text" id="new-st-casque" placeholder="Ex: M / N°08" class="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-xl">
+          </div>
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Informations médicales / Projet d'accompagnement</label>
@@ -1519,6 +1559,24 @@
       const initials = `${((st && st.prenom) || '?')[0]}${((st && st.nom) || '?')[0]}`.toUpperCase();
       const bg = st && st.sexe === 'M' ? 'bg-sky-100 text-sky-800 border-sky-200' : 'bg-rose-100 text-rose-800 border-rose-200';
       return `<div class="${sizeClasses} rounded-xl ${bg} border font-extrabold flex items-center justify-center shrink-0">${escapeHtml(initials)}</div>`;
+    }
+
+    function renderEquipmentBadgesHtml(item, isEnlarged = false) {
+      if (!item) return '';
+      const ch = String(item.chaussures || '').trim();
+      const sk = String(item.ski || '').trim();
+      const ca = String(item.casque || '').trim();
+      if (!ch && !sk && !ca) return '';
+      const pillCls = isEnlarged
+        ? 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold'
+        : 'inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold';
+      return `
+        <div class="flex items-center gap-1.5 flex-wrap ${isEnlarged ? 'mt-1.5' : 'mt-1'}">
+          ${ch ? `<span class="${pillCls}" title="Chaussures">👢 ${escapeHtml(ch)}</span>` : ''}
+          ${sk ? `<span class="${pillCls}" title="Skis">🎿 ${escapeHtml(sk)}</span>` : ''}
+          ${ca ? `<span class="${pillCls}" title="Casque">🪖 ${escapeHtml(ca)}</span>` : ''}
+        </div>
+      `;
     }
 
     function showToast(message, type = 'success') {
@@ -2726,6 +2784,7 @@
                               <span class="${lvlSize} font-bold rounded border ${lvl.badge}">Niv ${st.niveau}</span>
                               ${st.dateNaissance ? `<span class="${dobSize} font-semibold text-slate-900">${escapeHtml(formatDateDDMMYYYY(st.dateNaissance))}</span>` : ''}
                             </div>
+                            ${renderEquipmentBadgesHtml(st, isEnlargedStaff)}
                           </div>
                         </div>
                         <button type="button" onclick="openMoveStudentModal('${st.id}', '${slot.id}')" class="${moveBtnSize} bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold rounded-lg shrink-0 transition" title="Changer de groupe">
@@ -2822,6 +2881,7 @@
                   ${dobFormatted ? `<span class="text-xs font-bold text-slate-950">🎂 ${escapeHtml(dobFormatted)}</span>` : '<span class="text-xs text-slate-400">Date naiss. NC</span>'}
                   <span class="text-[11px] font-bold px-2 py-0.5 rounded-md border ${lvl.badge}">${escapeHtml(lvl.short)}</span>
                 </div>
+                ${renderEquipmentBadgesHtml(st, false)}
               </div>
             </div>
 
@@ -2861,6 +2921,9 @@
       document.getElementById('modal-st-level-label').textContent = lvl.label;
 
       document.getElementById('modal-st-dob').value = dobFormatted;
+      document.getElementById('modal-st-chaussures').value = st.chaussures || '';
+      document.getElementById('modal-st-ski').value = st.ski || '';
+      document.getElementById('modal-st-casque').value = st.casque || '';
       document.getElementById('modal-resp1-nom').value = st.resp1Nom || '';
       document.getElementById('modal-resp1-prenom').value = st.resp1Prenom || '';
       document.getElementById('modal-resp1-tel').value = st.resp1Tel || '';
@@ -2909,6 +2972,9 @@
       const st = state.students.find(s => s.id === uiState.activeStudentId);
       if (!st) return;
       st.dateNaissance = formatDateDDMMYYYY(document.getElementById('modal-st-dob').value);
+      st.chaussures = document.getElementById('modal-st-chaussures').value.trim();
+      st.ski = document.getElementById('modal-st-ski').value.trim();
+      st.casque = document.getElementById('modal-st-casque').value.trim();
       st.resp1Nom = document.getElementById('modal-resp1-nom').value.trim().toUpperCase();
       st.resp1Prenom = document.getElementById('modal-resp1-prenom').value.trim();
       st.resp1Tel = document.getElementById('modal-resp1-tel').value.trim();
@@ -2917,7 +2983,7 @@
       st.resp2Tel = document.getElementById('modal-resp2-tel').value.trim();
       persistState();
       openStudentDetailModal(st.id);
-      showToast("Informations et responsables enregistrés");
+      showToast("Informations et équipement enregistrés");
     };
 
     window.updateStudentLevelFromModal = function() {
@@ -3024,6 +3090,9 @@
         classe: document.getElementById('new-st-class').value.trim().toUpperCase() || 'NC',
         niveau: parseInt(document.getElementById('new-st-level').value, 10) || 1,
         dateNaissance: formatDateDDMMYYYY(document.getElementById('new-st-dob').value),
+        chaussures: document.getElementById('new-st-chaussures').value.trim(),
+        ski: document.getElementById('new-st-ski').value.trim(),
+        casque: document.getElementById('new-st-casque').value.trim(),
         photo: '',
         resp1Nom: document.getElementById('new-st-r1-nom').value.trim().toUpperCase(),
         resp1Prenom: document.getElementById('new-st-r1-prenom').value.trim(),
@@ -3040,6 +3109,19 @@
       closeModal('new-student-modal');
       persistState();
       showToast(`Élève ${prenom} ${nom} créé`);
+    };
+
+    window.saveAccompagnateurEquipment = function(accId) {
+      const acc = state.accompagnateurs.find(a => a.id === accId);
+      if (!acc) return;
+      const chEl = document.getElementById(`acc-eq-chaussures-${accId}`);
+      const skEl = document.getElementById(`acc-eq-ski-${accId}`);
+      const caEl = document.getElementById(`acc-eq-casque-${accId}`);
+      if (chEl) acc.chaussures = chEl.value.trim();
+      if (skEl) acc.ski = skEl.value.trim();
+      if (caEl) acc.casque = caEl.value.trim();
+      persistState();
+      showToast(`Équipement de ${acc.prenom} ${acc.nom} enregistré`);
     };
 
     window.renderAccompagnateursTab = function() {
@@ -3066,9 +3148,10 @@
         detailView.classList.add('hidden');
         listEl.innerHTML = sortedAccs.map(acc => `
           <div onclick="selectAccompagnateur('${acc.id}')" class="p-3.5 sm:p-4 cursor-pointer hover:bg-alpine-50/70 transition flex items-center justify-between gap-2">
-            <div>
+            <div class="min-w-0 flex-1">
               <div class="font-extrabold text-sm sm:text-base text-slate-900">${escapeHtml(acc.prenom)} ${escapeHtml(acc.nom)}</div>
               <div class="text-xs text-slate-500 mt-0.5">📞 ${escapeHtml(acc.tel || 'Non renseigné')}</div>
+              ${renderEquipmentBadgesHtml(acc, false)}
             </div>
             <span class="px-3 py-1.5 rounded-lg bg-alpine-50 text-alpine-700 text-xs font-extrabold shrink-0">Voir →</span>
           </div>
@@ -3142,6 +3225,7 @@
                               <span class="text-[11px] font-bold px-2 py-0.5 rounded border ${lvl.badge}">Niv ${st.niveau}</span>
                               ${st.dateNaissance ? `<span class="text-xs font-semibold text-slate-700">${escapeHtml(formatDateDDMMYYYY(st.dateNaissance))}</span>` : ''}
                             </div>
+                            ${renderEquipmentBadgesHtml(st, false)}
                           </div>
                         </div>
                         <span class="text-xs font-bold text-alpine-700 shrink-0">Fiche →</span>
@@ -3175,6 +3259,31 @@
                 <span>📞</span> Appeler : ${escapeHtml(selected.tel)}
               </a>
             ` : ''}
+          </div>
+
+          <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-950 flex items-center gap-1.5">
+                <span>🎿</span> Matériel & Équipement de l'accompagnateur
+              </h4>
+              <button type="button" onclick="saveAccompagnateurEquipment('${selected.id}')" class="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg transition">
+                💾 Enregistrer
+              </button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] font-bold text-amber-950 uppercase mb-1">👢 Chaussures</label>
+                <input type="text" id="acc-eq-chaussures-${selected.id}" value="${escapeHtml(selected.chaussures || '')}" placeholder="Ex: 42 / N°05" class="w-full px-2.5 py-1.5 text-xs font-bold bg-white border border-amber-300 rounded-lg text-slate-900">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-amber-950 uppercase mb-1">🎿 Skis</label>
+                <input type="text" id="acc-eq-ski-${selected.id}" value="${escapeHtml(selected.ski || '')}" placeholder="Ex: 170 cm / N°11" class="w-full px-2.5 py-1.5 text-xs font-bold bg-white border border-amber-300 rounded-lg text-slate-900">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-amber-950 uppercase mb-1">🪖 Casque</label>
+                <input type="text" id="acc-eq-casque-${selected.id}" value="${escapeHtml(selected.casque || '')}" placeholder="Ex: L / N°03" class="w-full px-2.5 py-1.5 text-xs font-bold bg-white border border-amber-300 rounded-lg text-slate-900">
+              </div>
+            </div>
           </div>
 
           <div class="space-y-2.5">
@@ -3545,8 +3654,9 @@
                 <div>
                   <span class="font-extrabold text-slate-800">${escapeHtml(a.nom)} ${escapeHtml(a.prenom)}</span>
                   <span class="text-slate-500 ml-2">${escapeHtml(a.tel || '')}</span>
+                  ${renderEquipmentBadgesHtml(a, false)}
                 </div>
-                <button type="button" onclick="deleteAccompagnateur('${a.id}')" class="text-rose-600 hover:underline font-bold">Supprimer</button>
+                <button type="button" onclick="deleteAccompagnateur('${a.id}')" class="text-rose-600 hover:underline font-bold shrink-0">Supprimer</button>
               </div>
             `).join('');
       }
@@ -3572,8 +3682,11 @@
       const nom = document.getElementById('acc-nom').value.trim().toUpperCase();
       const prenom = document.getElementById('acc-prenom').value.trim();
       const tel = document.getElementById('acc-tel').value.trim();
+      const chaussures = document.getElementById('acc-chaussures')?.value.trim() || '';
+      const ski = document.getElementById('acc-ski')?.value.trim() || '';
+      const casque = document.getElementById('acc-casque')?.value.trim() || '';
       if (!nom || !prenom) return;
-      state.accompagnateurs.push({ id: uid('acc'), nom, prenom, tel });
+      state.accompagnateurs.push({ id: uid('acc'), nom, prenom, tel, chaussures, ski, casque });
       e.target.reset();
       persistState();
       showToast(`Accompagnateur ${prenom} ${nom} ajouté`);
@@ -3623,6 +3736,9 @@
       { key: 'classe', label: 'Classe' },
       { key: 'niveau', label: 'Niveau de ski (1-6)' },
       { key: 'dob', label: 'Date de naissance' },
+      { key: 'chaussures', label: '👢 Chaussures' },
+      { key: 'ski', label: '🎿 Skis' },
+      { key: 'casque', label: '🪖 Casque' },
       { key: 'r1Nom', label: 'Responsable 1 — NOM' },
       { key: 'r1Prenom', label: 'Responsable 1 — Prénom' },
       { key: 'r1Tel', label: 'Responsable 1 — Téléphone' },
@@ -3658,12 +3774,15 @@
     }
 
     function detectCSVColumnsFromHeaders(normHeaders) {
-      const map = { nom: -1, prenom: -1, sexe: -1, classe: -1, niveau: -1, dob: -1, r1Nom: -1, r1Prenom: -1, r1Tel: -1, r2Nom: -1, r2Prenom: -1, r2Tel: -1, projet: -1, medical: -1 };
+      const map = { nom: -1, prenom: -1, sexe: -1, classe: -1, niveau: -1, dob: -1, chaussures: -1, ski: -1, casque: -1, r1Nom: -1, r1Prenom: -1, r1Tel: -1, r2Nom: -1, r2Prenom: -1, r2Tel: -1, projet: -1, medical: -1 };
       normHeaders.forEach((h, idx) => {
         if (map.nom === -1 && (h === 'nom' || h === 'nom eleve' || h === 'nom de famille')) map.nom = idx;
         else if (map.prenom === -1 && (h === 'prenom' || h === 'prenoms' || h === 'prenom eleve')) map.prenom = idx;
         else if (map.sexe === -1 && (h === 'sexe' || h === 'genre')) map.sexe = idx;
         else if (map.classe === -1 && (h === 'classe' || h === 'division')) map.classe = idx;
+        else if (map.chaussures === -1 && (h.includes('chaussure') || h.includes('pointure'))) map.chaussures = idx;
+        else if (map.casque === -1 && h.includes('casque')) map.casque = idx;
+        else if (map.ski === -1 && (h === 'ski' || h === 'skis' || h.includes('taille ski') || h.includes('num ski'))) map.ski = idx;
         else if (map.niveau === -1 && (h.includes('niveau') || h.includes('ski'))) map.niveau = idx;
         else if (map.dob === -1 && (h.includes('naissance') || h === 'ddn' || h === 'datenaissance')) map.dob = idx;
         else if (h.includes('projet')) map.projet = idx;
@@ -3962,6 +4081,10 @@
         if (colMap.projet >= 0 && cols[colMap.projet]) medParts.push(`Projet: ${cols[colMap.projet]}`);
         if (colMap.medical >= 0 && cols[colMap.medical]) medParts.push(cols[colMap.medical]);
 
+        const chaussures = colMap.chaussures >= 0 ? (cols[colMap.chaussures] || '').trim() : '';
+        const ski = colMap.ski >= 0 ? (cols[colMap.ski] || '').trim() : '';
+        const casque = colMap.casque >= 0 ? (cols[colMap.casque] || '').trim() : '';
+
         imported.push({
           id: uid('st'),
           nom,
@@ -3970,6 +4093,9 @@
           classe,
           niveau,
           dateNaissance,
+          chaussures,
+          ski,
+          casque,
           photo: '',
           resp1Nom: r1Parsed.gNom,
           resp1Prenom: r1Parsed.gPrenom,
@@ -4345,7 +4471,7 @@ function getSheetData(ss, sheetName) {
     };
 
     window.exportFullCSV = function() {
-      const headers = ["NOM", "Prénom", "Sexe", "Classe", "Niveau", "DateNaissance", "Resp1Nom", "Resp1Prenom", "Resp1Tel", "Resp2Nom", "Resp2Prenom", "Resp2Tel", "InfosMedicales", ...DAYS];
+      const headers = ["NOM", "Prénom", "Sexe", "Classe", "Niveau", "DateNaissance", "Chaussures", "Ski", "Casque", "Resp1Nom", "Resp1Prenom", "Resp1Tel", "Resp2Nom", "Resp2Prenom", "Resp2Tel", "InfosMedicales", ...DAYS];
       const rows = [headers.join(";")];
 
       state.students.forEach(st => {
@@ -4359,6 +4485,7 @@ function getSheetData(ss, sheetName) {
         const cols = [
           st.nom, st.prenom, st.sexe, st.classe, st.niveau,
           formatDateDDMMYYYY(st.dateNaissance),
+          st.chaussures || '', st.ski || '', st.casque || '',
           st.resp1Nom, st.resp1Prenom, st.resp1Tel,
           st.resp2Nom, st.resp2Prenom, st.resp2Tel,
           (st.medical || "").replace(/[\r\n;]+/g, " "),
@@ -4398,6 +4525,9 @@ function getSheetData(ss, sheetName) {
         "Sexe",
         "Classe",
         "Niveau Ski",
+        "Chaussures",
+        "Ski",
+        "Casque",
         "Date Naissance",
         "Resp1 Téléphone",
         "Resp2 Téléphone",
@@ -4433,7 +4563,7 @@ function getSheetData(ss, sheetName) {
             const emptyCols = [
               day, groupName, esfLabel, accName, coAccName,
               slot.note || '', slot.horaireAller || '', slot.horaireRetour || '',
-              0, '', '', '', '', '', '', '', '', ''
+              0, '', '', '', '', '', '', '', '', '', '', '', ''
             ].map(v => `"${String(v || "").replace(/"/g, '""')}"`);
             rows.push(emptyCols.join(";"));
             exportedRowsCount++;
@@ -4454,6 +4584,9 @@ function getSheetData(ss, sheetName) {
                 st.sexe,
                 st.classe,
                 st.niveau,
+                st.chaussures || '',
+                st.ski || '',
+                st.casque || '',
                 formatDateDDMMYYYY(st.dateNaissance),
                 st.resp1Tel || '',
                 st.resp2Tel || '',
