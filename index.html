@@ -321,7 +321,7 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-          <input type="text" id="students-search" oninput="renderStudentsTab()" placeholder="🔍 Nom, prénom ou classe..." class="px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-alpine-500 focus:outline-none">
+          <input type="text" id="students-search" oninput="renderStudentsTab()" placeholder="🔍 Nom, prénom, classe, ski, chaussure..." class="px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-alpine-500 focus:outline-none">
           
           <select id="students-level-filter" onchange="renderStudentsTab()" class="px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium">
             <option value="all">Tous les niveaux de ski</option>
@@ -1338,6 +1338,8 @@
       selectedAccSlotId: null,
       selectedDocId: null,
       staffShowAllGroups: false,
+      selectedStaffGroupFilter: 'all',
+      docZoomPercent: 100,
       currentUser: localStorage.getItem('skischool_user_name') || '',
       authRole: null
     };
@@ -1457,6 +1459,7 @@
       uiState.authRole = role;
       uiState.currentUser = chosenUser;
       uiState.staffShowAllGroups = false;
+      uiState.selectedStaffGroupFilter = 'all';
       saveAuthSession(role, enteredCode, chosenUser);
 
       updateLockScreenVisibility();
@@ -1637,6 +1640,9 @@
         uiState.selectedAccId = null;
         uiState.selectedAccSlotId = null;
       }
+      if (tabName === 'eleves') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       uiState.currentTab = tabName;
       document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
       const activeSec = document.getElementById(`tab-${tabName}`);
@@ -1711,6 +1717,7 @@
       }
       uiState.currentUser = name;
       uiState.staffShowAllGroups = false;
+      uiState.selectedStaffGroupFilter = 'all';
       const currentCode = uiState.authRole === 'admin' ? getActiveAdminCode() : getActiveStaffCode();
       saveAuthSession(uiState.authRole || 'staff', currentCode, uiState.currentUser);
       closeModal('author-modal');
@@ -1730,6 +1737,12 @@
 
     window.toggleStaffShowAllGroups = function() {
       uiState.staffShowAllGroups = !uiState.staffShowAllGroups;
+      uiState.selectedStaffGroupFilter = 'all';
+      renderRepartition();
+    };
+
+    window.setStaffGroupFilter = function(slotId) {
+      uiState.selectedStaffGroupFilter = slotId || 'all';
       renderRepartition();
     };
 
@@ -2132,51 +2145,61 @@
       updateSlotSchedule(slotId, field, nowStr);
     };
 
+    function formatTimeHHMM(val) {
+      if (!val) return '';
+      const str = String(val).trim();
+      if (/^\d{2}:\d{2}/.test(str)) return str.slice(0, 5);
+      if (str.includes('T')) {
+        const d = new Date(str);
+        if (!isNaN(d.getTime())) {
+          return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        }
+      }
+      return str;
+    }
+
     function renderSlotScheduleBar(slot, isEnlarged = false) {
+      if (!slot || slot.groupTemplateId === 'grp_infirmerie') return '';
       const editable = canEditSlotSchedule(slot);
-      const allerVal = slot.horaireAller || '';
-      const retourVal = slot.horaireRetour || '';
-      const padClass = isEnlarged ? 'px-4 py-3' : 'px-3.5 py-2.5';
-      const labelClass = isEnlarged ? 'text-xs sm:text-sm' : 'text-[11px]';
-      const inputClass = isEnlarged ? 'text-sm sm:text-base px-2.5 py-1.5' : 'text-xs px-2 py-1';
-      const nowBtnClass = isEnlarged ? 'px-2.5 py-1.5 text-xs' : 'px-2 py-1 text-[11px]';
+      const allerVal = formatTimeHHMM(slot.horaireAller);
+      const retourVal = formatTimeHHMM(slot.horaireRetour);
+      const inputClass = isEnlarged ? 'px-2 py-1 text-xs sm:text-sm' : 'px-1.5 py-0.5 text-xs';
+      const nowBtnClass = isEnlarged ? 'px-2 py-1 text-xs' : 'px-1.5 py-0.5 text-[11px]';
 
       return `
-        <div class="bg-slate-900/15 border-t border-white/20 ${padClass} grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div class="bg-white/95 text-slate-900 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 shadow-sm">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="text-sm shrink-0">🚌</span>
-              <span class="${labelClass} font-extrabold uppercase tracking-wide text-alpine-900 shrink-0">Aller</span>
-            </div>
+        <div class="${isEnlarged ? 'mt-2.5 p-2.5' : 'mt-2 p-2'} rounded-xl bg-white/95 text-slate-900 border border-white/40 shadow-xs grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div class="flex items-center justify-between gap-1.5 min-w-0">
+            <span class="${isEnlarged ? 'text-xs' : 'text-[11px]'} font-extrabold text-slate-700 flex items-center gap-1 shrink-0">
+              <span>🚌</span> Aller :
+            </span>
             ${editable ? `
-              <div class="flex items-center gap-1.5 shrink-0">
-                <input type="time" value="${escapeHtml(allerVal)}" onchange="updateSlotSchedule('${slot.id}', 'aller', this.value)" aria-label="Horaire Aller" class="${inputClass} font-mono font-extrabold bg-slate-100 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:ring-2 focus:ring-alpine-500 focus:outline-none">
-                <button type="button" onclick="stampSlotScheduleNow('${slot.id}', 'aller')" class="${nowBtnClass} bg-alpine-600 hover:bg-alpine-700 text-white font-extrabold rounded-lg transition shrink-0" title="Enregistrer l'heure actuelle pour l'Aller">
-                  🕒 Maintenant
+              <div class="flex items-center gap-1 shrink-0">
+                <input type="time" value="${escapeHtml(allerVal)}" oninput="updateSlotSchedule('${slot.id}', 'aller', this.value)" onchange="updateSlotSchedule('${slot.id}', 'aller', this.value)" aria-label="Horaire Aller" class="${inputClass} font-mono font-extrabold bg-slate-100 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:ring-2 focus:ring-alpine-500 focus:outline-none">
+                <button type="button" onclick="stampSlotScheduleNow('${slot.id}', 'aller')" class="${nowBtnClass} bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold rounded-lg transition shrink-0" title="Enregistrer l'heure actuelle pour l'Aller">
+                  🕒
                 </button>
               </div>
             ` : `
-              <span class="${isEnlarged ? 'text-sm sm:text-base' : 'text-xs'} font-mono font-black px-2.5 py-1 rounded-lg ${allerVal ? 'bg-emerald-100 text-emerald-900 border border-emerald-300' : 'bg-slate-100 text-slate-400'}">
-                ${allerVal ? escapeHtml(allerVal) : 'Non renseigné'}
+              <span class="${isEnlarged ? 'text-xs sm:text-sm' : 'text-xs'} font-mono font-black px-2 py-0.5 rounded-lg truncate ${allerVal ? 'bg-emerald-100 text-emerald-950 border border-emerald-300' : 'bg-slate-100 text-slate-400'}">
+                ${allerVal ? escapeHtml(allerVal) : '--:--'}
               </span>
             `}
           </div>
 
-          <div class="bg-white/95 text-slate-900 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 shadow-sm">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="text-sm shrink-0">🏠</span>
-              <span class="${labelClass} font-extrabold uppercase tracking-wide text-amber-900 shrink-0">Retour</span>
-            </div>
+          <div class="flex items-center justify-between gap-1.5 min-w-0 sm:border-l sm:border-slate-200 sm:pl-2">
+            <span class="${isEnlarged ? 'text-xs' : 'text-[11px]'} font-extrabold text-slate-700 flex items-center gap-1 shrink-0">
+              <span>🏠</span> Retour :
+            </span>
             ${editable ? `
-              <div class="flex items-center gap-1.5 shrink-0">
-                <input type="time" value="${escapeHtml(retourVal)}" onchange="updateSlotSchedule('${slot.id}', 'retour', this.value)" aria-label="Horaire Retour" class="${inputClass} font-mono font-extrabold bg-slate-100 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:ring-2 focus:ring-alpine-500 focus:outline-none">
+              <div class="flex items-center gap-1 shrink-0">
+                <input type="time" value="${escapeHtml(retourVal)}" oninput="updateSlotSchedule('${slot.id}', 'retour', this.value)" onchange="updateSlotSchedule('${slot.id}', 'retour', this.value)" aria-label="Horaire Retour" class="${inputClass} font-mono font-extrabold bg-slate-100 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:ring-2 focus:ring-alpine-500 focus:outline-none">
                 <button type="button" onclick="stampSlotScheduleNow('${slot.id}', 'retour')" class="${nowBtnClass} bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold rounded-lg transition shrink-0" title="Enregistrer l'heure actuelle pour le Retour">
-                  🕒 Maintenant
+                  🕒
                 </button>
               </div>
             ` : `
-              <span class="${isEnlarged ? 'text-sm sm:text-base' : 'text-xs'} font-mono font-black px-2.5 py-1 rounded-lg ${retourVal ? 'bg-amber-100 text-amber-950 border border-amber-300' : 'bg-slate-100 text-slate-400'}">
-                ${retourVal ? escapeHtml(retourVal) : 'Non renseigné'}
+              <span class="${isEnlarged ? 'text-xs sm:text-sm' : 'text-xs'} font-mono font-black px-2 py-0.5 rounded-lg truncate ${retourVal ? 'bg-amber-100 text-amber-950 border border-amber-300' : 'bg-slate-100 text-slate-400'}">
+                ${retourVal ? escapeHtml(retourVal) : '--:--'}
               </span>
             `}
           </div>
@@ -2184,36 +2207,67 @@
       `;
     }
 
+    function renderWeeklyReferentsStrip(groupTemplateId, activeDay, isEnlarged = false) {
+      if (!groupTemplateId || groupTemplateId === 'grp_infirmerie') return '';
+      const cells = DAYS.map(d => {
+        const daySlotsForGroup = state.daySlots.filter(s => s.day === d && s.groupTemplateId === groupTemplateId);
+        const isCurrent = d === activeDay;
+        const dayShort = d.slice(0, 3);
+        let refLabel = '—';
+        if (daySlotsForGroup.length > 0) {
+          refLabel = daySlotsForGroup.map(s => {
+            const a = state.accompagnateurs.find(ac => ac.id === s.accId);
+            const co = state.accompagnateurs.find(ac => ac.id === s.coAccId);
+            if (!a) return 'Sans réf.';
+            const base = `${a.prenom} ${a.nom[0]}.`;
+            return co ? `${base} + ${co.prenom} ${co.nom[0]}.` : base;
+          }).join(' / ');
+        }
+        return `
+          <div class="rounded-lg px-2 py-1 border ${isCurrent ? 'bg-white text-slate-950 border-white shadow-xs font-extrabold' : 'bg-black/20 text-white/95 border-white/15 font-semibold'} ${isEnlarged ? 'text-xs' : 'text-[10px]'} min-w-0">
+            <span class="uppercase opacity-75 mr-1">${escapeHtml(dayShort)} :</span>
+            <span class="truncate inline-block max-w-full align-bottom">${escapeHtml(refLabel)}</span>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="${isEnlarged ? 'mt-2.5' : 'mt-2'} grid grid-cols-2 sm:grid-cols-4 gap-1.5" title="Référents du groupe sur les 4 jours">
+          ${cells}
+        </div>
+      `;
+    }
+
     window.deleteDaySlot = function(slotId) {
+      if (!isAdminUser()) return;
       openConfirmModal(
-        "Supprimer ce groupe ?",
-        "Les élèves de ce groupe redeviendront disponibles pour ce jour.",
+        "Supprimer ce groupe du jour ?",
+        "Les élèves affectés à ce groupe redeviendront disponibles pour cette journée.",
         () => {
           state.daySlots = state.daySlots.filter(s => s.id !== slotId);
           persistState();
-          showToast("Groupe supprimé");
+          showToast("Groupe retiré de la journée");
         }
       );
     };
 
-    window.openCopySlotModal = function(slotId) {
+    window.openCopySingleSlotModal = function(slotId) {
+      if (!isAdminUser()) return;
       const slot = state.daySlots.find(s => s.id === slotId);
       if (!slot) return;
+      const grp = state.groupTemplates.find(g => g.id === slot.groupTemplateId);
       uiState.copyingSlotId = slotId;
 
-      const grp = state.groupTemplates.find(g => g.id === slot.groupTemplateId);
       document.getElementById('copy-slot-name').textContent = grp ? grp.name : 'Groupe';
       document.getElementById('copy-slot-count').textContent = (slot.studentIds || []).length;
 
-      const otherDays = DAYS.filter(d => d !== uiState.currentDay);
-      const currentIdx = DAYS.indexOf(uiState.currentDay);
-      const nextDay = DAYS[currentIdx + 1] || otherDays[0];
-
-      const sel = document.getElementById('copy-slot-target-day');
-      sel.innerHTML = otherDays.map(d =>
-        `<option value="${d}" ${d === nextDay ? 'selected' : ''}>${d}</option>`
-      ).join('');
-
+      const targetSelect = document.getElementById('copy-slot-target-day');
+      const otherDays = DAYS.filter(d => d !== slot.day);
+      targetSelect.innerHTML = otherDays.map(d => `<option value="${d}">${d}</option>`).join('');
+      const idx = DAYS.indexOf(slot.day);
+      if (idx >= 0 && idx + 1 < DAYS.length) {
+        targetSelect.value = DAYS[idx + 1];
+      }
       document.getElementById('copy-slot-modal').classList.remove('hidden');
     };
 
@@ -2222,14 +2276,15 @@
       const targetDay = document.getElementById('copy-slot-target-day').value;
       if (!slot || !targetDay) return;
 
-      const clonedStudents = [...(slot.studentIds || [])];
-      const clonedSet = new Set(clonedStudents);
+      const grp = state.groupTemplates.find(g => g.id === slot.groupTemplateId);
+      const acc = state.accompagnateurs.find(a => a.id === slot.accId);
+      const copiedIds = [...(slot.studentIds || [])];
 
       state.daySlots
         .filter(s => s.day === targetDay)
         .forEach(s => {
           if (s.studentIds) {
-            s.studentIds = s.studentIds.filter(id => !clonedSet.has(id));
+            s.studentIds = s.studentIds.filter(id => !copiedIds.includes(id));
           }
         });
 
@@ -2243,14 +2298,11 @@
         note: slot.note || '',
         horaireAller: slot.horaireAller || '',
         horaireRetour: slot.horaireRetour || '',
-        studentIds: clonedStudents
+        studentIds: copiedIds
       });
 
-      const grp = state.groupTemplates.find(g => g.id === slot.groupTemplateId);
-      const acc = state.accompagnateurs.find(a => a.id === slot.accId);
       const nowTime = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-
-      clonedStudents.forEach(stId => {
+      copiedIds.forEach(stId => {
         const st = state.students.find(s => s.id === stId);
         if (st) {
           st.history = st.history || [];
@@ -2259,7 +2311,7 @@
             time: nowTime,
             groupName: grp ? grp.name : 'Groupe',
             accName: acc ? `${acc.prenom} ${acc.nom}` : 'Non défini',
-            reason: `Groupe copié depuis ${uiState.currentDay}`,
+            reason: `Groupe copié depuis ${slot.day}`,
             by: uiState.currentUser
           });
         }
@@ -2270,44 +2322,44 @@
       showToast(`Groupe "${grp ? grp.name : ''}" copié vers ${targetDay} !`);
     };
 
-    window.toggleUnassignedStudent = function(stId) {
+    function getCurrentDayInfirmerieSlot() {
+      return state.daySlots.find(s =>
+        s.day === uiState.currentDay &&
+        (s.groupTemplateId === 'grp_infirmerie' || normalizeKey((state.groupTemplates.find(g => g.id === s.groupTemplateId) || {}).name).includes('infirmerie'))
+      ) || null;
+    }
+
+    window.openInfirmerieModal = function() {
+      renderInfirmerieModalContent();
+      document.getElementById('infirmerie-modal').classList.remove('hidden');
+    };
+
+    window.toggleUnassignedSelection = function(stId) {
       if (uiState.selectedUnassignedIds.has(stId)) {
         uiState.selectedUnassignedIds.delete(stId);
       } else {
         uiState.selectedUnassignedIds.add(stId);
       }
-      updateBulkAssignBar();
+      renderRepartition();
     };
 
     window.selectAllVisibleUnassigned = function() {
-      const visibleCheckboxes = document.querySelectorAll('.unassigned-checkbox');
+      const visibleCheckboxes = document.querySelectorAll('.unassigned-st-checkbox');
       const allChecked = Array.from(visibleCheckboxes).every(cb => cb.checked);
       visibleCheckboxes.forEach(cb => {
-        const id = cb.dataset.id;
         if (allChecked) {
-          uiState.selectedUnassignedIds.delete(id);
-          cb.checked = false;
+          uiState.selectedUnassignedIds.delete(cb.value);
         } else {
-          uiState.selectedUnassignedIds.add(id);
-          cb.checked = true;
+          uiState.selectedUnassignedIds.add(cb.value);
         }
       });
-      updateBulkAssignBar();
+      renderRepartition();
     };
-
-    function updateBulkAssignBar() {
-      const bar = document.getElementById('bulk-assign-bar');
-      const countEl = document.getElementById('selected-unassigned-count');
-      if (!bar || !countEl) return;
-      const size = uiState.selectedUnassignedIds.size;
-      countEl.textContent = size;
-      bar.classList.toggle('hidden', size === 0);
-    }
 
     window.assignSelectedToSlot = function() {
       const targetSlotId = document.getElementById('bulk-target-slot').value;
       if (!targetSlotId) {
-        showToast("Choisissez d'abord un groupe cible", "error");
+        showToast("Sélectionnez d'abord un groupe cible", "error");
         return;
       }
       const slot = state.daySlots.find(s => s.id === targetSlotId);
@@ -2341,7 +2393,7 @@
 
       uiState.selectedUnassignedIds.clear();
       persistState();
-      showToast(`${addedCount} élève(s) affecté(s) au groupe ${grp ? grp.name : ''}`);
+      showToast(`${addedCount} élève(s) affecté(s) !`);
     };
 
     window.openMoveStudentModal = function(stId, fromSlotId) {
@@ -2353,76 +2405,44 @@
       document.getElementById('move-st-name').textContent = `${st.prenom} ${st.nom}`;
       document.getElementById('move-reason-input').value = '';
 
-      const currentDayIdx = DAYS.indexOf(uiState.currentDay);
-      const followingDays = currentDayIdx >= 0 ? DAYS.slice(currentDayIdx + 1) : [];
+      const dayIdx = DAYS.indexOf(uiState.currentDay);
+      const remainingDays = dayIdx >= 0 ? DAYS.slice(dayIdx + 1) : [];
       const cascadeCb = document.getElementById('move-cascade-days-checkbox');
       const cascadeHint = document.getElementById('move-cascade-days-hint');
-      if (cascadeCb) {
-        cascadeCb.checked = followingDays.length > 0;
-        cascadeCb.disabled = followingDays.length === 0;
-      }
+      if (cascadeCb) cascadeCb.checked = true;
       if (cascadeHint) {
-        cascadeHint.textContent = followingDays.length > 0
-          ? `Bascule automatiquement l'élève dans ce même groupe pour : ${followingDays.join(', ')} (décochez si passage temporaire à l'infirmerie).`
-          : "Dernier jour du séjour (aucun jour suivant à répercuter).";
+        cascadeHint.textContent = remainingDays.length > 0
+          ? `Appliquera aussi ce changement sur : ${remainingDays.join(', ')} (si un groupe du même nom existe).`
+          : `Dernier jour du séjour (aucun jour suivant à mettre à jour).`;
       }
 
-      const targetSelect = document.getElementById('move-target-slot-select');
-      const otherSlots = state.daySlots.filter(s => s.day === uiState.currentDay && s.id !== fromSlotId);
-      targetSelect.innerHTML = otherSlots.map(s => {
-        const grp = state.groupTemplates.find(g => g.id === s.groupTemplateId);
-        const acc = state.accompagnateurs.find(a => a.id === s.accId);
-        return `<option value="${s.id}">${escapeHtml(grp ? grp.name : 'Groupe')}${s.isEsf ? ' [ESF]' : ''}${acc ? ' (' + escapeHtml(acc.prenom + ' ' + acc.nom) + ')' : ''}</option>`;
-      }).join('');
+      const daySlots = state.daySlots.filter(s => s.day === uiState.currentDay && s.id !== fromSlotId);
+      const sel = document.getElementById('move-target-slot-select');
+      sel.innerHTML = daySlots.length === 0
+        ? `<option value="">-- Aucun autre groupe ce jour --</option>`
+        : daySlots.map(s => {
+            const grp = state.groupTemplates.find(g => g.id === s.groupTemplateId);
+            const acc = state.accompagnateurs.find(a => a.id === s.accId);
+            return `<option value="${s.id}">${escapeHtml(grp ? grp.name : 'Groupe')}${s.isEsf ? ' [ESF]' : ''}${acc ? ` (${escapeHtml(acc.prenom)} ${escapeHtml(acc.nom)})` : ''}</option>`;
+          }).join('');
 
       document.getElementById('move-student-modal').classList.remove('hidden');
     };
 
-    function persistScheduleImmediate() {
-      saveLocalBackup();
-      if (db && !isRemoteUpdating) {
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-        const stateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'skischool', 'main');
-        setDoc(stateDocRef, {
-          students: state.students,
-          accompagnateurs: state.accompagnateurs,
-          groupTemplates: state.groupTemplates,
-          daySlots: state.daySlots,
-          documents: state.documents,
-          staffAccessCode: state.staffAccessCode,
-          adminAccessCode: state.adminAccessCode,
-          updatedAt: Date.now()
-        }).catch(err => console.warn("Erreur écriture Firestore:", err));
-      }
-      if (!isRemoteUpdating) {
-        if (autoGSheetTimer) clearTimeout(autoGSheetTimer);
-        pushToGoogleSheets(true);
-      }
-    }
-
-    function formatTimeHHMM(rawTime) {
-      if (!rawTime) return '';
-      const str = String(rawTime).trim();
-      if (/^\d{1,2}:\d{2}$/.test(str)) {
-        const [h, m] = str.split(':');
-        return `${h.padStart(2, '0')}:${m}`;
-      }
-      if (str.includes('T')) {
-        const dt = new Date(str);
-        if (!isNaN(dt.getTime())) {
-          return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
-        }
-      }
-      const match = str.match(/(\d{1,2}):(\d{2})/);
-      return match ? `${match[1].padStart(2, '0')}:${match[2]}` : '';
-    }
-
     window.confirmMoveStudent = function() {
       const targetSlotId = document.getElementById('move-target-slot-select').value;
+      if (!targetSlotId) {
+        showToast("Choisissez un groupe de destination", "error");
+        return;
+      }
+      const st = state.students.find(s => s.id === uiState.movingStudentId);
       const fromSlot = state.daySlots.find(s => s.id === uiState.movingFromSlotId);
       const toSlot = state.daySlots.find(s => s.id === targetSlotId);
-      const st = state.students.find(s => s.id === uiState.movingStudentId);
-      if (!toSlot || !st) return;
+      if (!st || !toSlot) return;
+
+      const reason = document.getElementById('move-reason-input').value.trim() || 'Changement de groupe';
+      const cascadeDays = document.getElementById('move-cascade-days-checkbox').checked;
+      const nowTime = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
       if (fromSlot && fromSlot.studentIds) {
         fromSlot.studentIds = fromSlot.studentIds.filter(id => id !== st.id);
@@ -2432,362 +2452,323 @@
         toSlot.studentIds.push(st.id);
       }
 
-      const grp = state.groupTemplates.find(g => g.id === toSlot.groupTemplateId);
-      const acc = state.accompagnateurs.find(a => a.id === toSlot.accId);
-      const reason = document.getElementById('move-reason-input').value.trim() || 'Changement en cours de journée';
-      const nowTime = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-
+      const toGrp = state.groupTemplates.find(g => g.id === toSlot.groupTemplateId);
+      const toAcc = state.accompagnateurs.find(a => a.id === toSlot.accId);
       st.history = st.history || [];
       st.history.unshift({
         day: uiState.currentDay,
         time: nowTime,
-        groupName: grp ? grp.name : 'Groupe',
-        accName: acc ? `${acc.prenom} ${acc.nom}` : 'Non défini',
+        groupName: toGrp ? toGrp.name : 'Groupe',
+        accName: toAcc ? `${toAcc.prenom} ${toAcc.nom}` : 'Non défini',
         reason,
         by: uiState.currentUser
       });
 
-      const cascadeChecked = document.getElementById('move-cascade-days-checkbox')?.checked;
-      const currentDayIdx = DAYS.indexOf(uiState.currentDay);
-      const cascadedDays = [];
-
-      if (cascadeChecked && currentDayIdx >= 0) {
-        const followingDays = DAYS.slice(currentDayIdx + 1);
-        followingDays.forEach(nextDay => {
-          const matchingNextSlot = state.daySlots.find(
-            s => s.day === nextDay && s.groupTemplateId === toSlot.groupTemplateId
-          );
-          if (matchingNextSlot) {
-            state.daySlots
-              .filter(s => s.day === nextDay && s.id !== matchingNextSlot.id)
-              .forEach(otherSlot => {
-                if (otherSlot.studentIds) {
-                  otherSlot.studentIds = otherSlot.studentIds.filter(id => id !== st.id);
-                }
-              });
-
-            matchingNextSlot.studentIds = matchingNextSlot.studentIds || [];
-            if (!matchingNextSlot.studentIds.includes(st.id)) {
-              matchingNextSlot.studentIds.push(st.id);
-            }
-
-            const nextAcc = state.accompagnateurs.find(a => a.id === matchingNextSlot.accId);
-            st.history.unshift({
-              day: nextDay,
-              time: nowTime,
-              groupName: grp ? grp.name : 'Groupe',
-              accName: nextAcc ? `${nextAcc.prenom} ${nextAcc.nom}` : 'Non défini',
-              reason: `Suite au changement du ${uiState.currentDay}`,
-              by: uiState.currentUser
+      if (cascadeDays && toSlot.groupTemplateId !== 'grp_infirmerie') {
+        const dayIdx = DAYS.indexOf(uiState.currentDay);
+        const nextDays = dayIdx >= 0 ? DAYS.slice(dayIdx + 1) : [];
+        nextDays.forEach(nextDay => {
+          const matchingTarget = state.daySlots.find(s => s.day === nextDay && s.groupTemplateId === toSlot.groupTemplateId);
+          if (matchingTarget) {
+            state.daySlots.filter(s => s.day === nextDay).forEach(s => {
+              if (s.studentIds) s.studentIds = s.studentIds.filter(id => id !== st.id);
             });
-            cascadedDays.push(nextDay);
+            matchingTarget.studentIds = matchingTarget.studentIds || [];
+            if (!matchingTarget.studentIds.includes(st.id)) {
+              matchingTarget.studentIds.push(st.id);
+            }
           }
         });
       }
 
       closeModal('move-student-modal');
       persistState();
-      if (cascadedDays.length > 0) {
-        showToast(`${st.prenom} transféré vers ${grp ? grp.name : 'le nouveau groupe'} (+ ${cascadedDays.join(', ')})`);
-      } else {
-        showToast(`${st.prenom} transféré vers ${grp ? grp.name : 'le nouveau groupe'}`);
-      }
+      showToast(`${st.prenom} déplacé(e) vers ${toGrp ? toGrp.name : 'le nouveau groupe'}`);
     };
 
     window.unassignStudentFromDay = function() {
-      const fromSlot = state.daySlots.find(s => s.id === uiState.movingFromSlotId);
       const st = state.students.find(s => s.id === uiState.movingStudentId);
-      if (!fromSlot || !st) return;
-
-      fromSlot.studentIds = (fromSlot.studentIds || []).filter(id => id !== st.id);
-      const nowTime = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-      st.history = st.history || [];
-      st.history.unshift({
-        day: uiState.currentDay,
-        time: nowTime,
-        groupName: 'Non affecté',
-        accName: '-',
-        reason: 'Retiré du groupe',
-        by: uiState.currentUser
-      });
-
+      const fromSlot = state.daySlots.find(s => s.id === uiState.movingFromSlotId);
+      if (fromSlot && fromSlot.studentIds && st) {
+        fromSlot.studentIds = fromSlot.studentIds.filter(id => id !== st.id);
+        const nowTime = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        st.history = st.history || [];
+        st.history.unshift({
+          day: uiState.currentDay,
+          time: nowTime,
+          groupName: 'Non affecté',
+          accName: '-',
+          reason: 'Retiré du groupe',
+          by: uiState.currentUser
+        });
+      }
       closeModal('move-student-modal');
       persistState();
-      showToast(`${st.prenom} retiré du groupe`);
+      showToast("Élève retiré du groupe");
     };
 
     window.renderRepartition = function() {
       renderDaysSelector();
 
       const adminMode = isAdminUser();
-      const staffMatch = getCurrentStaffMatch();
+      const daySlots = state.daySlots.filter(s => s.day === uiState.currentDay);
+      const assignedSet = new Set();
+      daySlots.forEach(s => (s.studentIds || []).forEach(id => assignedSet.add(id)));
 
       const adminActions = document.getElementById('admin-day-actions');
       const staffBanner = document.getElementById('staff-view-banner');
-      const adminStatsBar = document.getElementById('admin-stats-bar');
-      const unassignedCol = document.getElementById('unassigned-sidebar-col');
+      const adminStats = document.getElementById('admin-stats-bar');
+      const sidebarCol = document.getElementById('unassigned-sidebar-col');
       const groupsCol = document.getElementById('day-groups-col');
 
       if (adminActions) adminActions.classList.toggle('hidden', !adminMode);
       if (staffBanner) staffBanner.classList.toggle('hidden', adminMode);
-      if (adminStatsBar) adminStatsBar.classList.toggle('hidden', !adminMode);
-      if (unassignedCol) unassignedCol.classList.toggle('hidden', !adminMode);
+      if (adminStats) adminStats.classList.toggle('hidden', !adminMode);
+      if (sidebarCol) sidebarCol.classList.toggle('hidden', !adminMode);
       if (groupsCol) {
-        groupsCol.classList.toggle('lg:col-span-8', adminMode);
-        groupsCol.classList.toggle('lg:col-span-12', !adminMode);
+        groupsCol.className = adminMode ? 'lg:col-span-8' : 'lg:col-span-12';
       }
 
-      const toggleAllBtn = document.getElementById('btn-toggle-all-groups');
-      const staffBadge = document.getElementById('staff-filter-badge');
-      if (toggleAllBtn && staffBadge) {
-        if (uiState.staffShowAllGroups) {
-          staffBadge.textContent = "Tous les groupes du jour";
-          toggleAllBtn.textContent = "🎯 Voir uniquement mes groupes";
-        } else {
-          staffBadge.textContent = `Mes groupes (${uiState.currentUser})`;
-          toggleAllBtn.textContent = "👁️ Voir tous les groupes";
-        }
-      }
+      const infSlot = getCurrentDayInfirmerieSlot();
+      const infCount = (infSlot && infSlot.studentIds) ? infSlot.studentIds.length : 0;
 
-      const daySlots = state.daySlots.filter(s => s.day === uiState.currentDay);
-      const isInfirmerieSlot = (slot) => {
-        const grp = state.groupTemplates.find(g => g.id === slot.groupTemplateId);
-        return Boolean(grp && (grp.id === 'grp_infirmerie' || normalizeKey(grp.name).includes('infirmerie')));
-      };
+      if (adminMode) {
+        const medCount = state.students.filter(s => (s.medical && s.medical.trim()) || (s.notes && s.notes.length > 0)).length;
+        const activeNonInfGroups = daySlots.filter(s => s.groupTemplateId !== 'grp_infirmerie').length;
+        document.getElementById('stat-assigned').textContent = assignedSet.size;
+        document.getElementById('stat-total').textContent = state.students.length;
+        document.getElementById('stat-unassigned').textContent = Math.max(0, state.students.length - assignedSet.size);
+        document.getElementById('stat-groups').textContent = activeNonInfGroups;
+        document.getElementById('stat-medical').textContent = medCount;
+        document.getElementById('stat-infirmerie').textContent = infCount;
 
-      const infirmerieSlot = daySlots.find(isInfirmerieSlot);
-      const skiSlots = daySlots.filter(s => !isInfirmerieSlot(s));
-
-      const assignedIds = new Set();
-      daySlots.forEach(s => (s.studentIds || []).forEach(id => assignedIds.add(id)));
-
-      const unassignedStudents = state.students.filter(st => !assignedIds.has(st.id));
-
-      const statAssigned = document.getElementById('stat-assigned');
-      const statTotal = document.getElementById('stat-total');
-      const statUnassigned = document.getElementById('stat-unassigned');
-      const statGroups = document.getElementById('stat-groups');
-      const statMedical = document.getElementById('stat-medical');
-      const statInfirmerie = document.getElementById('stat-infirmerie');
-      const statInfirmerieNames = document.getElementById('stat-infirmerie-names');
-
-      if (statAssigned) statAssigned.textContent = assignedIds.size;
-      if (statTotal) statTotal.textContent = state.students.length;
-      if (statUnassigned) statUnassigned.textContent = unassignedStudents.length;
-      if (statGroups) statGroups.textContent = skiSlots.length;
-      if (statMedical) {
-        statMedical.textContent = state.students.filter(s => (s.medical && s.medical.trim()) || (s.notes && s.notes.length > 0)).length;
-      }
-      if (statInfirmerie && statInfirmerieNames) {
-        const infStudents = ((infirmerieSlot && infirmerieSlot.studentIds) || [])
-          .map(id => state.students.find(s => s.id === id))
-          .filter(Boolean);
-        statInfirmerie.textContent = infStudents.length;
-        statInfirmerieNames.textContent = infStudents.length > 0
-          ? infStudents.map(s => `${s.prenom} ${s.nom[0]}.`).join(', ')
-          : 'Aucun élève';
-        const staffInfBadge = document.getElementById('staff-infirmerie-count');
-        if (staffInfBadge) staffInfBadge.textContent = infStudents.length;
-      }
-
-      const classSelect = document.getElementById('unassigned-class-filter');
-      if (classSelect) {
-        const currentClassVal = classSelect.value || 'all';
-        const uniqueClasses = [...new Set(state.students.map(s => s.classe).filter(Boolean))].sort();
-        classSelect.innerHTML = `<option value="all">Toutes classes</option>` +
-          uniqueClasses.map(c => `<option value="${escapeHtml(c)}" ${c === currentClassVal ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
-      }
-
-      const searchQ = normalizeKey(document.getElementById('unassigned-search')?.value || '');
-      const levelFilter = document.getElementById('unassigned-level-filter')?.value || 'all';
-      const classFilter = classSelect?.value || 'all';
-
-      const filteredUnassigned = unassignedStudents
-        .filter(st => {
-          if (levelFilter !== 'all' && String(st.niveau) !== String(levelFilter)) return false;
-          if (classFilter !== 'all' && st.classe !== classFilter) return false;
-          if (searchQ) {
-            const hay = normalizeKey(`${st.nom} ${st.prenom} ${st.classe}`);
-            if (!hay.includes(searchQ)) return false;
+        const infNamesEl = document.getElementById('stat-infirmerie-names');
+        if (infNamesEl) {
+          if (infCount === 0) {
+            infNamesEl.textContent = 'Aucun élève';
+          } else {
+            const names = (infSlot.studentIds || [])
+              .map(id => state.students.find(s => s.id === id))
+              .filter(Boolean)
+              .map(s => `${s.prenom} ${s.nom[0]}.`);
+            infNamesEl.textContent = names.join(', ');
           }
-          return true;
-        })
-        .sort((a, b) => a.nom.localeCompare(b.nom) || a.prenom.localeCompare(b.prenom));
+        }
 
-      const panelCountEl = document.getElementById('unassigned-panel-count');
-      if (panelCountEl) panelCountEl.textContent = filteredUnassigned.length;
+        const classes = Array.from(new Set(state.students.map(s => s.classe).filter(Boolean))).sort();
+        const classSelect = document.getElementById('unassigned-class-filter');
+        const currentClassVal = classSelect.value;
+        classSelect.innerHTML = `<option value="all">Toutes classes</option>` +
+          classes.map(c => `<option value="${escapeHtml(c)}" ${c === currentClassVal ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
 
-      const bulkTargetSel = document.getElementById('bulk-target-slot');
-      if (bulkTargetSel) {
-        bulkTargetSel.innerHTML = `<option value="">Choisir un groupe...</option>` + daySlots.map(s => {
-          const grp = state.groupTemplates.find(g => g.id === s.groupTemplateId);
-          const acc = state.accompagnateurs.find(a => a.id === s.accId);
-          return `<option value="${s.id}">${escapeHtml(grp ? grp.name : 'Groupe')}${s.isEsf ? ' [ESF]' : ''}${acc ? ' — ' + escapeHtml(acc.prenom + ' ' + acc.nom) : ''}</option>`;
-        }).join('');
-      }
+        const searchQ = normalizeKey(document.getElementById('unassigned-search').value);
+        const lvlFilter = document.getElementById('unassigned-level-filter').value;
+        const clsFilter = classSelect.value;
 
-      const unassignedListEl = document.getElementById('unassigned-list');
-      if (unassignedListEl) {
-        if (filteredUnassigned.length === 0) {
-          unassignedListEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Aucun élève disponible avec ces filtres.</div>`;
+        const unassignedStudents = state.students
+          .filter(st => !assignedSet.has(st.id))
+          .filter(st => lvlFilter === 'all' || String(st.niveau) === lvlFilter)
+          .filter(st => clsFilter === 'all' || st.classe === clsFilter)
+          .filter(st => !searchQ || normalizeKey(`${st.nom} ${st.prenom} ${st.classe}`).includes(searchQ))
+          .sort((a, b) => a.nom.localeCompare(b.nom) || a.prenom.localeCompare(b.prenom));
+
+        document.getElementById('unassigned-panel-count').textContent = unassignedStudents.length;
+
+        const bulkBar = document.getElementById('bulk-assign-bar');
+        const selectedCount = uiState.selectedUnassignedIds.size;
+        if (selectedCount > 0) {
+          bulkBar.classList.remove('hidden');
+          document.getElementById('selected-unassigned-count').textContent = selectedCount;
+          const bulkSel = document.getElementById('bulk-target-slot');
+          bulkSel.innerHTML = `<option value="">Choisir un groupe...</option>` +
+            daySlots.map(s => {
+              const g = state.groupTemplates.find(gt => gt.id === s.groupTemplateId);
+              const a = state.accompagnateurs.find(ac => ac.id === s.accId);
+              return `<option value="${s.id}">${escapeHtml(g ? g.name : 'Groupe')}${a ? ` (${escapeHtml(a.prenom)})` : ''}</option>`;
+            }).join('');
         } else {
-          unassignedListEl.innerHTML = filteredUnassigned.map(st => {
-            const lvl = SKI_LEVELS[st.niveau] || SKI_LEVELS[1];
-            const isChecked = uiState.selectedUnassignedIds.has(st.id);
-            const hasMed = Boolean((st.medical && st.medical.trim()) || (st.notes && st.notes.length > 0));
-            return `
-              <div class="flex items-center justify-between gap-2 p-2 hover:bg-slate-50 rounded-xl transition">
-                <label class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer">
-                  <input type="checkbox" data-id="${st.id}" ${isChecked ? 'checked' : ''} onchange="toggleUnassignedStudent('${st.id}')" class="unassigned-checkbox w-4 h-4 rounded text-alpine-600 shrink-0">
+          bulkBar.classList.add('hidden');
+        }
+
+        const unassignedListEl = document.getElementById('unassigned-list');
+        unassignedListEl.innerHTML = unassignedStudents.length === 0
+          ? `<div class="p-6 text-center text-xs text-slate-400">Aucun élève disponible avec ces filtres.</div>`
+          : unassignedStudents.map(st => {
+              const isChecked = uiState.selectedUnassignedIds.has(st.id);
+              const lvl = SKI_LEVELS[st.niveau] || SKI_LEVELS[1];
+              const hasMed = Boolean((st.medical && st.medical.trim()) || (st.notes && st.notes.length > 0));
+              return `
+                <label class="flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 cursor-pointer transition ${isChecked ? 'bg-alpine-50/80' : ''}">
+                  <input type="checkbox" value="${st.id}" ${isChecked ? 'checked' : ''} onchange="toggleUnassignedSelection('${st.id}')" class="unassigned-st-checkbox w-4 h-4 rounded text-alpine-600 focus:ring-alpine-500">
                   ${getStudentAvatarHtml(st, 'w-9 h-9 text-xs')}
-                  <div class="min-w-0">
+                  <div class="min-w-0 flex-1">
                     <div class="text-xs font-extrabold text-slate-800 truncate flex items-center gap-1">
                       <span>${escapeHtml(st.nom)} ${escapeHtml(st.prenom)}</span>
-                      ${hasMed ? '<span title="Info médicale">🏥</span>' : ''}
+                      ${hasMed ? '<span class="text-rose-600" title="Info médicale">🏥</span>' : ''}
                     </div>
                     <div class="flex items-center gap-1.5 mt-0.5">
-                      <span class="text-[11px] font-semibold text-slate-500">${escapeHtml(st.classe)}</span>
+                      <span class="text-[11px] font-bold text-slate-500">${escapeHtml(st.classe)}</span>
                       <span class="text-[10px] font-bold px-1.5 py-0.2 rounded border ${lvl.badge}">Niv ${st.niveau}</span>
                     </div>
                   </div>
+                  <button type="button" onclick="event.preventDefault(); openStudentDetailModal('${st.id}');" class="px-2 py-1 text-[11px] font-bold text-alpine-700 hover:bg-alpine-100 rounded-lg">Fiche</button>
                 </label>
-                <button type="button" onclick="openStudentDetailModal('${st.id}')" class="p-1.5 text-slate-400 hover:text-alpine-700 rounded-lg" title="Voir la fiche">👁️</button>
-              </div>
-            `;
-          }).join('');
+              `;
+            }).join('');
+      } else {
+        const staffInfBadge = document.getElementById('staff-infirmerie-count');
+        if (staffInfBadge) staffInfBadge.textContent = infCount;
+
+        const filterBadge = document.getElementById('staff-filter-badge');
+        const toggleBtn = document.getElementById('btn-toggle-all-groups');
+        if (filterBadge) {
+          filterBadge.textContent = uiState.staffShowAllGroups
+            ? `Tous les groupes (${uiState.currentDay})`
+            : `Mes groupes (${uiState.currentUser})`;
+        }
+        if (toggleBtn) {
+          toggleBtn.textContent = uiState.staffShowAllGroups ? '🎯 Mes groupes uniquement' : '👁️ Voir tous les groupes';
         }
       }
-      updateBulkAssignBar();
 
-      let visibleSlots = skiSlots;
-      if (!adminMode && !uiState.staffShowAllGroups) {
-        const uNorm = normalizeKey(uiState.currentUser);
-        visibleSlots = skiSlots.filter(s => {
-          if (staffMatch && (s.accId === staffMatch.id || s.coAccId === staffMatch.id)) return true;
-          const acc = state.accompagnateurs.find(a => a.id === s.accId);
-          const coAcc = state.accompagnateurs.find(a => a.id === s.coAccId);
-          const accFull = acc ? normalizeKey(`${acc.prenom} ${acc.nom}`) : '';
-          const coAccFull = coAcc ? normalizeKey(`${coAcc.prenom} ${coAcc.nom}`) : '';
-          return (accFull && accFull === uNorm) || (coAccFull && coAccFull === uNorm);
-        });
+      let visibleSlots = daySlots.filter(s => s.groupTemplateId !== 'grp_infirmerie');
+      if (!adminMode) {
+        if (!uiState.staffShowAllGroups) {
+          const staffMatch = getCurrentStaffMatch();
+          const uNorm = normalizeKey(uiState.currentUser);
+          const mySlots = visibleSlots.filter(s => {
+            if (staffMatch && (s.accId === staffMatch.id || s.coAccId === staffMatch.id)) return true;
+            const acc = state.accompagnateurs.find(a => a.id === s.accId);
+            const coAcc = state.accompagnateurs.find(a => a.id === s.coAccId);
+            const accFull = acc ? normalizeKey(`${acc.prenom} ${acc.nom}`) : '';
+            const coAccFull = coAcc ? normalizeKey(`${coAcc.prenom} ${coAcc.nom}`) : '';
+            return (accFull && accFull === uNorm) || (coAccFull && coAccFull === uNorm);
+          });
+          visibleSlots = mySlots;
+        } else if (uiState.selectedStaffGroupFilter && uiState.selectedStaffGroupFilter !== 'all') {
+          visibleSlots = visibleSlots.filter(s => s.id === uiState.selectedStaffGroupFilter);
+        }
       }
 
       const gridEl = document.getElementById('day-groups-grid');
       if (!gridEl) return;
 
-      const isSingleFocusedGroup = !adminMode && !uiState.staffShowAllGroups && visibleSlots.length === 1;
-      const isEnlargedStaff = !adminMode;
+      if (!adminMode && visibleSlots.length === 1) {
+        gridEl.className = 'grid grid-cols-1 max-w-4xl mx-auto w-full gap-4';
+      } else {
+        gridEl.className = 'grid grid-cols-1 md:grid-cols-2 gap-4';
+      }
 
-      gridEl.className = isSingleFocusedGroup
-        ? 'w-full grid grid-cols-1 gap-5'
-        : 'w-full grid grid-cols-1 md:grid-cols-2 gap-4';
+      let staffGroupDropdownHtml = '';
+      if (!adminMode && uiState.staffShowAllGroups) {
+        const allNonInfSlots = daySlots.filter(s => s.groupTemplateId !== 'grp_infirmerie');
+        staffGroupDropdownHtml = `
+          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-3 shadow-xs flex flex-wrap items-center justify-between gap-2">
+            <label for="staff-group-quick-select" class="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+              <span>🎯</span> Filtrer un groupe précis (${escapeHtml(uiState.currentDay)}) :
+            </label>
+            <select id="staff-group-quick-select" onchange="setStaffGroupFilter(this.value)" class="flex-1 sm:flex-initial sm:min-w-[260px] px-3 py-2 text-xs sm:text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl text-slate-900">
+              <option value="all" ${uiState.selectedStaffGroupFilter === 'all' ? 'selected' : ''}>Tous les groupes (${allNonInfSlots.length})</option>
+              ${allNonInfSlots.map(s => {
+                const g = state.groupTemplates.find(gt => gt.id === s.groupTemplateId);
+                const a = state.accompagnateurs.find(ac => ac.id === s.accId);
+                return `<option value="${s.id}" ${uiState.selectedStaffGroupFilter === s.id ? 'selected' : ''}>${escapeHtml(g ? g.name : 'Groupe')}${a ? ` — ${escapeHtml(a.prenom)} ${escapeHtml(a.nom)}` : ''}</option>`;
+              }).join('')}
+            </select>
+          </div>
+        `;
+      }
 
       if (visibleSlots.length === 0) {
-        gridEl.innerHTML = `
-          <div class="md:col-span-2 bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center space-y-2">
-            <div class="text-3xl">🎿</div>
-            <p class="text-sm font-bold text-slate-700">Aucun groupe affiché pour ${uiState.currentDay}</p>
-            <p class="text-xs text-slate-500">${adminMode ? "Cliquez sur 'Créer un groupe ce jour' ou 'Copier le jour précédent'." : "Vous n'êtes pas encore référent d'un groupe ce jour. Cliquez sur 'Voir tous les groupes' ci-dessus."}</p>
+        gridEl.innerHTML = staffGroupDropdownHtml + `
+          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3">
+            <div class="text-3xl">🏔️</div>
+            <p class="text-sm font-bold text-slate-700">
+              ${adminMode
+                ? `Aucun groupe créé pour ${uiState.currentDay}.`
+                : `Aucun groupe ne vous est attribué le ${uiState.currentDay}.`}
+            </p>
+            ${!adminMode && !uiState.staffShowAllGroups
+              ? `<button type="button" onclick="toggleStaffShowAllGroups()" class="px-4 py-2 bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold rounded-xl">👁️ Afficher tous les groupes du jour</button>`
+              : ''}
           </div>
         `;
         return;
       }
 
-      gridEl.innerHTML = visibleSlots.map(slot => {
-        const grp = state.groupTemplates.find(g => g.id === slot.groupTemplateId) || { name: 'Groupe', color: 'blue' };
-        const colorStyle = GROUP_COLORS[grp.color] || GROUP_COLORS.blue;
+      const isEnlargedStaff = !adminMode;
+      const cardsHtml = visibleSlots.map(slot => {
+        const grp = state.groupTemplates.find(g => g.id === slot.groupTemplateId);
+        const colorObj = GROUP_COLORS[(grp && grp.color) || 'blue'] || GROUP_COLORS.blue;
         const acc = state.accompagnateurs.find(a => a.id === slot.accId);
         const coAcc = state.accompagnateurs.find(a => a.id === slot.coAccId);
-        const isInfirmerie = normalizeKey(grp.name).includes('infirmerie');
+        const isInfirmerie = slot.groupTemplateId === 'grp_infirmerie';
 
         const slotStudents = (slot.studentIds || [])
           .map(id => state.students.find(s => s.id === id))
           .filter(Boolean)
           .sort((a, b) => a.nom.localeCompare(b.nom) || a.prenom.localeCompare(b.prenom));
 
-        const headerPad = isEnlargedStaff ? 'px-5 py-4' : 'px-4 py-3';
-        const titleSize = isEnlargedStaff ? 'text-xl sm:text-2xl' : 'text-base';
-        const refTextSize = isEnlargedStaff ? 'text-sm sm:text-base mt-1.5' : 'text-xs mt-1';
-        const noteTextSize = isEnlargedStaff ? 'text-xs sm:text-sm mt-1' : 'text-[11px] mt-0.5';
-        const listPad = isEnlargedStaff ? 'p-3 sm:p-4 space-y-2' : 'p-2';
-        const rowPad = isEnlargedStaff ? 'py-4 px-3.5 sm:py-5 sm:px-4 gap-4 min-h-[96px]' : 'p-2 gap-2';
-        const avatarSize = isEnlargedStaff ? 'w-16 h-16 sm:w-20 sm:h-20 text-lg sm:text-xl shadow-sm' : 'w-9 h-9 text-xs';
-        const nameSize = isEnlargedStaff ? 'text-lg sm:text-xl leading-snug' : 'text-xs';
-        const classSize = isEnlargedStaff ? 'text-sm sm:text-base' : 'text-[11px]';
-        const lvlSize = isEnlargedStaff ? 'text-xs sm:text-sm px-2.5 py-0.5' : 'text-[10px] px-1.5 py-0.2';
-        const dobSize = isEnlargedStaff ? 'text-xs sm:text-sm' : 'text-[10px]';
-        const moveBtnSize = isEnlargedStaff ? 'px-3.5 py-3 text-xs sm:text-sm' : 'px-2.5 py-1.5 text-[11px]';
-
-        const esfBadgeHtml = slot.isEsf ? `
-          <span class="inline-flex items-center gap-1.5 ${isEnlargedStaff ? 'px-3.5 py-1.5 text-sm' : 'px-2.5 py-1 text-xs'} rounded-xl bg-red-600 text-white font-black tracking-wider uppercase border-2 border-amber-300 shadow-md shrink-0" title="Cours encadré par un moniteur ESF">
-            <span class="${isEnlargedStaff ? 'text-lg' : 'text-sm'} leading-none">⛷️</span>
-            <span>ESF</span>
-          </span>
-        ` : '';
+        const titleSize = isEnlargedStaff ? 'text-lg sm:text-xl' : 'text-base';
+        const refTextSize = isEnlargedStaff ? 'text-xs sm:text-sm' : 'text-xs';
+        const noteTextSize = isEnlargedStaff ? 'text-xs' : 'text-[11px]';
 
         return `
-          <div class="bg-white rounded-2xl border ${slot.isEsf ? 'border-amber-400 ring-2 ring-amber-400/35' : colorStyle.border} shadow-sm overflow-hidden flex flex-col">
-            ${slot.isEsf ? `
-              <div class="bg-gradient-to-r from-red-700 via-red-600 to-amber-500 text-white px-3.5 py-1 text-[11px] font-black uppercase tracking-widest flex items-center justify-between">
-                <span class="flex items-center gap-1.5"><span>⛷️</span> Cours Moniteur ESF</span>
-                <span class="bg-white/20 px-1.5 py-0.2 rounded text-[10px]">École du Ski Français</span>
-              </div>
-            ` : ''}
-            <div class="${colorStyle.header} ${headerPad} flex items-center justify-between gap-3">
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2.5 flex-wrap">
-                  <h3 class="font-extrabold ${titleSize} truncate">${escapeHtml(grp.name)}</h3>
-                  ${esfBadgeHtml}
-                </div>
-                <div class="${refTextSize} opacity-95 font-medium">
-                  ${acc ? `🦺 Réf. : <strong>${escapeHtml(acc.prenom)} ${escapeHtml(acc.nom)}</strong>` : '🦺 Sans référent'}
-                  ${coAcc ? ` • Co-acc. : <strong>${escapeHtml(coAcc.prenom)} ${escapeHtml(coAcc.nom)}</strong>` : ''}
-                </div>
-                ${slot.note ? `<div class="${noteTextSize} opacity-85">📍 ${escapeHtml(slot.note)}</div>` : ''}
-              </div>
-
-              <div class="flex items-center gap-2.5 shrink-0">
-                <div class="flex flex-col items-center justify-center rounded-xl bg-black/25 border border-white/25 ${isEnlargedStaff ? 'px-4 py-2 min-w-[74px]' : 'px-3 py-1.5 min-w-[58px]'} shadow-inner" title="Effectif du groupe">
-                  <span class="${isEnlargedStaff ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl'} font-black leading-none tracking-tight">${slotStudents.length}</span>
-                  <span class="${isEnlargedStaff ? 'text-[11px]' : 'text-[10px]'} font-bold uppercase tracking-wider opacity-90 mt-0.5">${slotStudents.length > 1 ? 'élèves' : 'élève'}</span>
-                </div>
-
-                ${adminMode ? `
-                  <div class="flex flex-col sm:flex-row items-center gap-1">
-                    <button type="button" onclick="openCopySlotModal('${slot.id}')" class="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs" title="Copier ce groupe vers un autre jour">📋</button>
-                    <button type="button" onclick="openCreateSlotModal('${slot.id}')" class="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs" title="Modifier le groupe">✏️</button>
-                    ${!isInfirmerie ? `<button type="button" onclick="deleteDaySlot('${slot.id}')" class="p-1.5 rounded-lg bg-white/15 hover:bg-rose-600 text-xs" title="Supprimer le groupe">🗑️</button>` : ''}
+          <div class="bg-white rounded-2xl border-2 ${colorObj.border} shadow-sm overflow-hidden flex flex-col">
+            <div class="${colorObj.header} p-3.5 sm:p-4">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="${titleSize} font-black tracking-tight truncate">${escapeHtml(grp ? grp.name : 'Groupe')}</h3>
+                    ${slot.isEsf ? '<span class="px-2 py-0.5 bg-red-600 text-white border border-amber-300 rounded-md text-[11px] font-black shadow-sm">⛷️ ESF</span>' : ''}
                   </div>
-                ` : ''}
+                  <div class="${refTextSize} opacity-95 font-medium mt-1">
+                    ${acc ? `🦺 Réf. : <strong>${escapeHtml(acc.prenom)} ${escapeHtml(acc.nom)}</strong>` : '🦺 Sans référent'}
+                    ${coAcc ? ` • Co-acc. : <strong>${escapeHtml(coAcc.prenom)} ${escapeHtml(coAcc.nom)}</strong>` : ''}
+                  </div>
+                  ${!isInfirmerie ? renderWeeklyReferentsStrip(slot.groupTemplateId, slot.day, isEnlargedStaff) : ''}
+                  ${slot.note ? `<div class="${noteTextSize} opacity-85 mt-1">📍 ${escapeHtml(slot.note)}</div>` : ''}
+                </div>
+
+                <div class="flex flex-col items-end gap-1.5 shrink-0">
+                  <span class="px-2.5 py-1 rounded-xl bg-black/25 text-white font-black text-xs sm:text-sm">
+                    ${slotStudents.length} élève${slotStudents.length > 1 ? 's' : ''}
+                  </span>
+                  ${adminMode ? `
+                    <div class="flex items-center gap-1">
+                      <button type="button" onclick="openCopySingleSlotModal('${slot.id}')" class="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold" title="Copier ce groupe vers un autre jour">📋</button>
+                      <button type="button" onclick="openCreateSlotModal('${slot.id}')" class="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold" title="Modifier le groupe">✏️</button>
+                      <button type="button" onclick="deleteDaySlot('${slot.id}')" class="p-1.5 rounded-lg bg-white/15 hover:bg-rose-600 text-white text-xs font-bold" title="Supprimer le groupe">🗑️</button>
+                    </div>
+                  ` : ''}
+                </div>
               </div>
+              ${renderSlotScheduleBar(slot, isEnlargedStaff)}
             </div>
 
-            ${!isInfirmerie ? `<div class="${colorStyle.header}">${renderSlotScheduleBar(slot, isEnlargedStaff)}</div>` : ''}
-
-            <div class="divide-y divide-slate-100 ${listPad} flex-1">
+            <div class="divide-y divide-slate-100 flex-1">
               ${slotStudents.length === 0
-                ? `<div class="py-6 text-center ${isEnlargedStaff ? 'text-sm' : 'text-xs'} text-slate-400">Aucun élève affecté dans ce groupe.</div>`
+                ? `<div class="p-5 text-center text-xs text-slate-400">Aucun élève dans ce groupe.</div>`
                 : slotStudents.map(st => {
                     const lvl = SKI_LEVELS[st.niveau] || SKI_LEVELS[1];
                     const hasMed = Boolean((st.medical && st.medical.trim()) || (st.notes && st.notes.length > 0));
                     return `
-                      <div class="flex items-center justify-between ${rowPad} hover:bg-slate-50 rounded-xl transition">
-                        <div onclick="openStudentDetailModal('${st.id}')" class="flex items-center ${isEnlargedStaff ? 'gap-4' : 'gap-2.5'} min-w-0 flex-1 cursor-pointer">
-                          ${getStudentAvatarHtml(st, avatarSize)}
+                      <div class="p-2.5 sm:p-3 hover:bg-slate-50 flex items-center justify-between gap-2 transition">
+                        <div onclick="openStudentDetailModal('${st.id}')" class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer">
+                          ${getStudentAvatarHtml(st, isEnlargedStaff ? 'w-11 h-11 text-xs sm:text-sm' : 'w-9 h-9 text-xs')}
                           <div class="min-w-0 flex-1">
-                            <div class="${nameSize} ${isEnlargedStaff ? 'font-black line-clamp-2' : 'font-extrabold truncate'} text-slate-900 flex items-center gap-1.5">
+                            <div class="${isEnlargedStaff ? 'text-sm sm:text-base' : 'text-xs sm:text-sm'} font-extrabold text-slate-900 truncate flex items-center gap-1.5">
                               <span>${escapeHtml(st.nom)} ${escapeHtml(st.prenom)}</span>
-                              ${hasMed ? '<span class="text-rose-600 shrink-0" title="Alerte médicale">🏥</span>' : ''}
+                              ${hasMed ? '<span class="text-rose-600 shrink-0" title="Information médicale">🏥</span>' : ''}
                             </div>
-                            <div class="flex items-center ${isEnlargedStaff ? 'gap-2.5 mt-1.5' : 'gap-1.5 mt-0.5'} flex-wrap">
-                              <span class="${classSize} font-bold text-slate-600">${escapeHtml(st.classe)}</span>
-                              <span class="${lvlSize} font-bold rounded border ${lvl.badge}">Niv ${st.niveau}</span>
-                              ${st.dateNaissance ? `<span class="${dobSize} font-semibold text-slate-900">${escapeHtml(formatDateDDMMYYYY(st.dateNaissance))}</span>` : ''}
+                            <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                              <span class="text-[11px] font-bold text-slate-500">${escapeHtml(st.classe)}</span>
+                              <span class="text-[10px] font-bold px-1.5 py-0.2 rounded border ${lvl.badge}">Niv ${st.niveau}</span>
                             </div>
-                            ${renderEquipmentBadgesHtml(st, isEnlargedStaff)}
+                            ${renderEquipmentBadgesHtml(st, false)}
                           </div>
                         </div>
-                        <button type="button" onclick="openMoveStudentModal('${st.id}', '${slot.id}')" class="${moveBtnSize} bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold rounded-lg shrink-0 transition" title="Changer de groupe">
+                        <button type="button" onclick="openMoveStudentModal('${st.id}', '${slot.id}')" class="px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-950 text-[11px] font-extrabold rounded-lg shrink-0 transition" title="Déplacer l'élève vers un autre groupe">
                           🔄 Changer
                         </button>
                       </div>
@@ -2798,105 +2779,133 @@
           </div>
         `;
       }).join('');
+
+      gridEl.innerHTML = staffGroupDropdownHtml + cardsHtml;
     };
 
     window.renderStudentsTab = function() {
-      const classFilterEl = document.getElementById('students-class-filter');
-      if (classFilterEl) {
-        const curVal = classFilterEl.value || 'all';
-        const classes = [...new Set(state.students.map(s => s.classe).filter(Boolean))].sort();
-        classFilterEl.innerHTML = `<option value="all">Toutes les classes</option>` +
-          classes.map(c => `<option value="${escapeHtml(c)}" ${c === curVal ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
-      }
-
-      const searchQ = normalizeKey(document.getElementById('students-search')?.value || '');
-      const lvlFilter = document.getElementById('students-level-filter')?.value || 'all';
-      const clsFilter = classFilterEl?.value || 'all';
-      const medOnly = Boolean(document.getElementById('students-medical-only')?.checked);
-
-      const filtered = state.students
-        .filter(st => {
-          if (lvlFilter !== 'all' && String(st.niveau) !== String(lvlFilter)) return false;
-          if (clsFilter !== 'all' && st.classe !== clsFilter) return false;
-          const hasMed = Boolean((st.medical && st.medical.trim()) || (st.notes && st.notes.length > 0));
-          if (medOnly && !hasMed) return false;
-          if (searchQ) {
-            const hay = normalizeKey(`${st.nom} ${st.prenom} ${st.classe} ${st.resp1Nom || ''} ${st.resp2Nom || ''}`);
-            if (!hay.includes(searchQ)) return false;
-          }
-          return true;
-        })
-        .sort((a, b) => a.nom.localeCompare(b.nom) || a.prenom.localeCompare(b.prenom));
-
       const grid = document.getElementById('students-grid');
       if (!grid) return;
 
+      const classes = Array.from(new Set(state.students.map(s => s.classe).filter(Boolean))).sort();
+      const classSelect = document.getElementById('students-class-filter');
+      if (classSelect) {
+        const prev = classSelect.value;
+        classSelect.innerHTML = `<option value="all">Toutes les classes</option>` +
+          classes.map(c => `<option value="${escapeHtml(c)}" ${c === prev ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
+      }
+
+      const q = normalizeKey(document.getElementById('students-search')?.value || '');
+      const lvlFilter = document.getElementById('students-level-filter')?.value || 'all';
+      const clsFilter = classSelect ? classSelect.value : 'all';
+      const medOnly = document.getElementById('students-medical-only')?.checked || false;
+
+      const filtered = state.students
+        .filter(st => lvlFilter === 'all' || String(st.niveau) === lvlFilter)
+        .filter(st => clsFilter === 'all' || st.classe === clsFilter)
+        .filter(st => !medOnly || Boolean((st.medical && st.medical.trim()) || (st.notes && st.notes.length > 0)))
+        .filter(st => {
+          if (!q) return true;
+          const haystack = normalizeKey(`${st.nom} ${st.prenom} ${st.classe} ${st.chaussures || ''} ${st.ski || ''} ${st.casque || ''}`);
+          return haystack.includes(q);
+        })
+        .sort((a, b) => a.nom.localeCompare(b.nom) || a.prenom.localeCompare(b.prenom));
+
       if (filtered.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-400">Aucun élève ne correspond aux critères sélectionnés.</div>`;
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-400">Aucun élève trouvé.</div>`;
         return;
       }
 
       grid.innerHTML = filtered.map(st => {
         const lvl = SKI_LEVELS[st.niveau] || SKI_LEVELS[1];
-        const dobFormatted = formatDateDDMMYYYY(st.dateNaissance);
         const hasMed = Boolean((st.medical && st.medical.trim()) || (st.notes && st.notes.length > 0));
-
-        const daysMiniCells = DAYS.map(day => {
-          const dayShort = day.slice(0, 3);
-          const slot = state.daySlots.find(s => s.day === day && (s.studentIds || []).includes(st.id));
-          if (!slot) {
-            return `
-              <div class="bg-slate-50 border border-slate-200/80 rounded-lg p-1.5 text-center min-w-0">
-                <div class="text-[10px] font-bold uppercase text-slate-400">${dayShort}</div>
-                <div class="text-[11px] font-medium text-slate-400 truncate mt-0.5">—</div>
-              </div>
-            `;
-          }
+        const dayBadges = DAYS.map(d => {
+          const slot = state.daySlots.find(s => s.day === d && (s.studentIds || []).includes(st.id));
+          if (!slot) return '';
           const grp = state.groupTemplates.find(g => g.id === slot.groupTemplateId);
-          const colorStyle = GROUP_COLORS[(grp && grp.color) || 'blue'] || GROUP_COLORS.blue;
-          const grpName = grp ? grp.name : 'Groupe';
+          const colorObj = GROUP_COLORS[(grp && grp.color) || 'blue'] || GROUP_COLORS.blue;
           return `
-            <div class="bg-white border border-slate-200 rounded-lg p-1.5 text-center min-w-0" title="${escapeHtml(day)} : ${escapeHtml(grpName)}${slot.isEsf ? ' (Moniteur ESF)' : ''}">
-              <div class="text-[10px] font-bold uppercase text-slate-500 flex items-center justify-center gap-0.5">
-                <span>${dayShort}</span>
-                ${slot.isEsf ? '<span class="px-1 rounded bg-red-600 text-white text-[8px] font-black">ESF</span>' : ''}
-              </div>
-              <div class="mt-0.5 px-1 py-0.2 rounded text-[10px] font-extrabold truncate ${colorStyle.pill}">
-                ${escapeHtml(grpName)}
-              </div>
-            </div>
+            <button type="button" onclick="event.stopPropagation(); openGroupFromStudentCard('${d}', '${slot.id}');" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${colorObj.pill} hover:opacity-80 transition" title="Voir la fiche du groupe ${escapeHtml(grp ? grp.name : '')} (${d})">
+              ${d.slice(0, 3)} : ${escapeHtml(grp ? grp.name : 'Groupe')}${slot.isEsf ? ' [ESF]' : ''}
+            </button>
           `;
-        }).join('');
+        }).filter(Boolean).join('');
 
         return `
-          <div onclick="openStudentDetailModal('${st.id}')" class="bg-white rounded-2xl border ${hasMed ? 'border-rose-300' : 'border-slate-200'} p-3.5 shadow-sm hover:shadow-md transition cursor-pointer flex flex-col justify-between gap-2.5">
+          <div onclick="openStudentDetailModal('${st.id}')" class="bg-white rounded-2xl border ${hasMed ? 'border-rose-300' : 'border-slate-200'} p-3.5 shadow-sm hover:shadow-md cursor-pointer transition flex flex-col justify-between gap-2.5">
             <div class="flex items-start gap-3">
-              ${getStudentAvatarHtml(st, 'w-14 h-14 text-sm')}
+              ${getStudentAvatarHtml(st, 'w-12 h-12 text-sm')}
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-1">
-                  <h3 class="font-extrabold text-sm text-slate-900 truncate">${escapeHtml(st.nom)} ${escapeHtml(st.prenom)}</h3>
-                  <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 text-xs font-extrabold shrink-0">${escapeHtml(st.classe)}</span>
+                  <h3 class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(st.nom)} ${escapeHtml(st.prenom)}</h3>
+                  ${hasMed ? '<span class="px-1.5 py-0.5 bg-rose-100 text-rose-700 rounded-md text-[10px] font-black shrink-0">🏥 Médical</span>' : ''}
                 </div>
-                <div class="mt-1 flex items-center gap-2 flex-wrap">
-                  ${dobFormatted ? `<span class="text-xs font-bold text-slate-950">🎂 ${escapeHtml(dobFormatted)}</span>` : '<span class="text-xs text-slate-400">Date naiss. NC</span>'}
-                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-md border ${lvl.badge}">${escapeHtml(lvl.short)}</span>
+                <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                  <span class="px-2 py-0.5 bg-slate-100 text-slate-700 rounded-md text-[11px] font-bold">${escapeHtml(st.classe || 'NC')}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${lvl.badge}">Niv ${st.niveau}</span>
                 </div>
                 ${renderEquipmentBadgesHtml(st, false)}
               </div>
             </div>
-
-            <div class="grid grid-cols-4 gap-1.5 pt-0.5">
-              ${daysMiniCells}
-            </div>
-
-            ${hasMed ? `
-              <div class="bg-rose-50 border border-rose-200 rounded-xl px-2.5 py-1.5 text-xs text-rose-900 font-semibold truncate">
-                🏥 ${escapeHtml(st.medical || (st.notes[0] && st.notes[0].text) || 'Note médicale')}
-              </div>
-            ` : ''}
+            ${dayBadges ? `<div class="flex flex-wrap gap-1 pt-2 border-t border-slate-100">${dayBadges}</div>` : ''}
           </div>
         `;
       }).join('');
+    };
+
+    window.openStudentFormModal = function() {
+      if (!isAdminUser()) return;
+      document.getElementById('new-student-modal').classList.remove('hidden');
+    };
+
+    window.createManualStudent = function(e) {
+      e.preventDefault();
+      if (!isAdminUser()) return;
+      const nom = document.getElementById('new-st-nom').value.trim().toUpperCase();
+      const prenom = document.getElementById('new-st-prenom').value.trim();
+      const sexe = document.getElementById('new-st-sex').value;
+      const classe = document.getElementById('new-st-class').value.trim().toUpperCase();
+      const dateNaissance = formatDateDDMMYYYY(document.getElementById('new-st-dob').value.trim());
+      const resp1Nom = document.getElementById('new-st-r1-nom').value.trim().toUpperCase();
+      const resp1Prenom = document.getElementById('new-st-r1-prenom').value.trim();
+      const resp1Tel = document.getElementById('new-st-r1-tel').value.trim();
+      const resp2Nom = document.getElementById('new-st-r2-nom').value.trim().toUpperCase();
+      const resp2Prenom = document.getElementById('new-st-r2-prenom').value.trim();
+      const resp2Tel = document.getElementById('new-st-r2-tel').value.trim();
+      const niveau = parseInt(document.getElementById('new-st-level').value, 10) || 1;
+      const chaussures = document.getElementById('new-st-chaussures').value.trim();
+      const ski = document.getElementById('new-st-ski').value.trim();
+      const casque = document.getElementById('new-st-casque').value.trim();
+      const medical = document.getElementById('new-st-medical').value.trim();
+
+      if (!nom || !prenom) return;
+      state.students.push({
+        id: uid('st'),
+        nom,
+        prenom,
+        sexe,
+        classe,
+        niveau,
+        dateNaissance,
+        chaussures,
+        ski,
+        casque,
+        photo: '',
+        resp1Nom,
+        resp1Prenom,
+        resp1Tel,
+        resp2Nom,
+        resp2Prenom,
+        resp2Tel,
+        medical,
+        notes: [],
+        history: []
+      });
+
+      e.target.reset();
+      closeModal('new-student-modal');
+      persistState();
+      showToast(`Fiche de ${prenom} ${nom} créée !`);
     };
 
     window.openStudentDetailModal = function(stId) {
@@ -2904,26 +2913,32 @@
       if (!st) return;
       uiState.activeStudentId = stId;
 
-      const lvl = SKI_LEVELS[st.niveau] || SKI_LEVELS[1];
-      const dobFormatted = formatDateDDMMYYYY(st.dateNaissance);
-      const age = computeAgeFromDob(dobFormatted);
-
-      document.getElementById('modal-st-avatar-box').innerHTML = st.photo
-        ? `<img src="${st.photo}" alt="${escapeHtml(st.prenom)}" class="w-full h-full object-cover">`
-        : `${escapeHtml((st.prenom || '?')[0] + (st.nom || '?')[0]).toUpperCase()}`;
+      const avatarBox = document.getElementById('modal-st-avatar-box');
+      if (st.photo) {
+        avatarBox.innerHTML = `<img src="${st.photo}" alt="${escapeHtml(st.prenom)}" class="w-full h-full object-cover">`;
+      } else {
+        avatarBox.textContent = `${(st.prenom || '?')[0]}${(st.nom || '?')[0]}`.toUpperCase();
+      }
 
       document.getElementById('modal-st-fullname').textContent = `${st.nom} ${st.prenom}`;
       document.getElementById('modal-st-class').textContent = st.classe || 'NC';
       document.getElementById('modal-st-sex').textContent = st.sexe === 'M' ? 'Garçon' : 'Fille';
-      document.getElementById('modal-st-birth-info').textContent = dobFormatted
-        ? `Né(e) le ${dobFormatted}${age !== null ? ` (${age} ans)` : ''}`
-        : 'Date de naissance non renseignée';
-      document.getElementById('modal-st-level-label').textContent = lvl.label;
 
-      document.getElementById('modal-st-dob').value = dobFormatted;
+      const dobFmt = formatDateDDMMYYYY(st.dateNaissance);
+      const age = computeAgeFromDob(dobFmt);
+      document.getElementById('modal-st-birth-info').textContent = dobFmt
+        ? `Né(e) le ${dobFmt}${age !== null ? ` (${age} ans)` : ''}`
+        : 'Date de naissance non renseignée';
+
+      const lvl = SKI_LEVELS[st.niveau] || SKI_LEVELS[1];
+      document.getElementById('modal-st-level-label').textContent = lvl.label;
+      document.getElementById('modal-st-level-select').value = String(st.niveau || 1);
+
+      document.getElementById('modal-st-dob').value = dobFmt;
       document.getElementById('modal-st-chaussures').value = st.chaussures || '';
       document.getElementById('modal-st-ski').value = st.ski || '';
       document.getElementById('modal-st-casque').value = st.casque || '';
+
       document.getElementById('modal-resp1-nom').value = st.resp1Nom || '';
       document.getElementById('modal-resp1-prenom').value = st.resp1Prenom || '';
       document.getElementById('modal-resp1-tel').value = st.resp1Tel || '';
@@ -2932,46 +2947,37 @@
       document.getElementById('modal-resp2-tel').value = st.resp2Tel || '';
       refreshModalGuardianCallButtons();
 
-      document.getElementById('modal-st-level-select').value = String(st.niveau || 1);
       document.getElementById('modal-st-medical').value = st.medical || '';
-      document.getElementById('modal-st-note-input').value = '';
-
-      renderModalStudentNotes(st);
-      renderModalStudentHistory(st);
+      renderStudentModalNotes(st);
+      renderStudentModalHistory(st);
 
       document.getElementById('student-detail-modal').classList.remove('hidden');
     };
 
-    window.openPhotoLightbox = function() {
-      const st = state.students.find(s => s.id === uiState.activeStudentId);
-      if (!st || !st.photo) {
-        showToast("Aucune photo enregistrée pour cet élève", "info");
-        return;
-      }
-      document.getElementById('photo-lightbox-img').src = st.photo;
-      document.getElementById('photo-lightbox-caption').textContent = `${st.nom} ${st.prenom} (${st.classe || 'NC'})`;
-      document.getElementById('photo-lightbox-modal').classList.remove('hidden');
-    };
-
     window.refreshModalGuardianCallButtons = function() {
-      const t1 = document.getElementById('modal-resp1-tel')?.value.trim() || '';
+      const t1 = document.getElementById('modal-resp1-tel').value.trim();
       const b1 = document.getElementById('modal-resp1-call-btn');
-      if (b1) {
-        b1.classList.toggle('hidden', !t1);
-        b1.href = t1 ? `tel:${t1.replace(/\s+/g, '')}` : '#';
+      if (t1) {
+        b1.href = `tel:${t1.replace(/\s+/g, '')}`;
+        b1.classList.remove('hidden');
+      } else {
+        b1.classList.add('hidden');
       }
-      const t2 = document.getElementById('modal-resp2-tel')?.value.trim() || '';
+
+      const t2 = document.getElementById('modal-resp2-tel').value.trim();
       const b2 = document.getElementById('modal-resp2-call-btn');
-      if (b2) {
-        b2.classList.toggle('hidden', !t2);
-        b2.href = t2 ? `tel:${t2.replace(/\s+/g, '')}` : '#';
+      if (t2) {
+        b2.href = `tel:${t2.replace(/\s+/g, '')}`;
+        b2.classList.remove('hidden');
+      } else {
+        b2.classList.add('hidden');
       }
     };
 
     window.saveStudentIdentityAndGuardians = function() {
       const st = state.students.find(s => s.id === uiState.activeStudentId);
       if (!st) return;
-      st.dateNaissance = formatDateDDMMYYYY(document.getElementById('modal-st-dob').value);
+      st.dateNaissance = formatDateDDMMYYYY(document.getElementById('modal-st-dob').value.trim());
       st.chaussures = document.getElementById('modal-st-chaussures').value.trim();
       st.ski = document.getElementById('modal-st-ski').value.trim();
       st.casque = document.getElementById('modal-st-casque').value.trim();
@@ -2983,18 +2989,17 @@
       st.resp2Tel = document.getElementById('modal-resp2-tel').value.trim();
       persistState();
       openStudentDetailModal(st.id);
-      showToast("Informations et équipement enregistrés");
+      showToast("Fiche & matériel enregistrés !");
     };
 
     window.updateStudentLevelFromModal = function() {
       const st = state.students.find(s => s.id === uiState.activeStudentId);
       if (!st) return;
-      const newLvl = parseInt(document.getElementById('modal-st-level-select').value, 10) || 1;
-      st.niveau = newLvl;
-      const lvl = SKI_LEVELS[newLvl] || SKI_LEVELS[1];
+      st.niveau = parseInt(document.getElementById('modal-st-level-select').value, 10) || 1;
+      const lvl = SKI_LEVELS[st.niveau] || SKI_LEVELS[1];
       document.getElementById('modal-st-level-label').textContent = lvl.label;
       persistState();
-      showToast(`Niveau mis à jour : ${lvl.short}`);
+      showToast(`Niveau mis à jour : Niv ${st.niveau}`);
     };
 
     window.saveStudentMedical = function() {
@@ -3002,58 +3007,59 @@
       if (!st) return;
       st.medical = document.getElementById('modal-st-medical').value.trim();
       persistState();
-      showToast("Informations médicales enregistrées");
+      showToast("Information médicale enregistrée");
     };
 
     window.addStudentFieldNote = function() {
       const st = state.students.find(s => s.id === uiState.activeStudentId);
       const input = document.getElementById('modal-st-note-input');
-      if (!st || !input) return;
-      const text = input.value.trim();
-      if (!text) return;
+      const text = input ? input.value.trim() : '';
+      if (!st || !text) return;
 
       st.notes = st.notes || [];
       st.notes.unshift({
         id: uid('note'),
+        day: uiState.currentDay,
+        time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
         text,
-        time: `${uiState.currentDay} ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`,
         by: uiState.currentUser
       });
       input.value = '';
-      renderModalStudentNotes(st);
+      renderStudentModalNotes(st);
       persistState();
-      showToast("Observation ajoutée");
+      showToast("Observation terrain ajoutée");
     };
 
-    function renderModalStudentNotes(st) {
+    function renderStudentModalNotes(st) {
       const list = document.getElementById('modal-st-notes-list');
       if (!list) return;
       const notes = st.notes || [];
       list.innerHTML = notes.length === 0
-        ? `<div class="text-xs text-slate-400 italic">Aucune observation terrain enregistrée.</div>`
+        ? `<div class="text-xs text-slate-400 italic">Aucune observation enregistrée.</div>`
         : notes.map(n => `
-            <div class="bg-white border border-rose-100 rounded-lg p-2 text-xs flex items-start justify-between gap-2">
-              <div>
-                <div class="font-semibold text-slate-800">${escapeHtml(n.text)}</div>
-                <div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(n.time || '')} • par ${escapeHtml(n.by || 'Équipe')}</div>
+            <div class="p-2 bg-white border border-rose-100 rounded-lg text-xs">
+              <div class="flex justify-between text-[10px] font-bold text-slate-500">
+                <span>${escapeHtml(n.day)} à ${escapeHtml(n.time)}</span>
+                <span>Par ${escapeHtml(n.by || 'Équipe')}</span>
               </div>
+              <div class="text-slate-800 font-medium mt-0.5">${escapeHtml(n.text)}</div>
             </div>
           `).join('');
     }
 
-    function renderModalStudentHistory(st) {
+    function renderStudentModalHistory(st) {
       const list = document.getElementById('modal-st-history');
       if (!list) return;
-      const history = st.history || [];
-      list.innerHTML = history.length === 0
-        ? `<div class="p-3 text-xs text-slate-400 text-center">Aucun mouvement enregistré pour le moment.</div>`
-        : history.map(h => `
+      const hist = st.history || [];
+      list.innerHTML = hist.length === 0
+        ? `<div class="p-3 text-xs text-slate-400 text-center">Aucun historique d'affectation pour le moment.</div>`
+        : hist.map(h => `
             <div class="p-2.5 text-xs flex items-center justify-between gap-2">
               <div>
-                <div class="font-bold text-slate-800">${escapeHtml(h.day)} (${escapeHtml(h.time)}) → <span class="text-alpine-700">${escapeHtml(h.groupName)}</span></div>
+                <div class="font-extrabold text-slate-800">${escapeHtml(h.day)} (${escapeHtml(h.time)}) → ${escapeHtml(h.groupName)}</div>
                 <div class="text-[11px] text-slate-500">Réf. : ${escapeHtml(h.accName)} • ${escapeHtml(h.reason || '')}</div>
               </div>
-              <span class="text-[10px] text-slate-400 shrink-0">${escapeHtml(h.by || '')}</span>
+              <span class="text-[10px] font-semibold text-slate-400 shrink-0">${escapeHtml(h.by || '')}</span>
             </div>
           `).join('');
     }
@@ -3062,118 +3068,101 @@
       const file = event.target.files && event.target.files[0];
       const st = state.students.find(s => s.id === uiState.activeStudentId);
       if (!file || !st) return;
-      try {
-        st.photo = await compressImageToDataUrl(file, 180, 0.78);
-        persistState();
-        openStudentDetailModal(st.id);
-        showToast("Photo mise à jour !");
-      } catch (err) {
-        showToast("Impossible de lire l'image", "error");
-      }
-    };
-
-    window.openStudentFormModal = function() {
-      document.getElementById('new-student-modal').classList.remove('hidden');
-    };
-
-    window.createManualStudent = function(e) {
-      e.preventDefault();
-      const nom = document.getElementById('new-st-nom').value.trim().toUpperCase();
-      const prenom = document.getElementById('new-st-prenom').value.trim();
-      if (!nom || !prenom) return;
-
-      state.students.push({
-        id: uid('st'),
-        nom,
-        prenom,
-        sexe: document.getElementById('new-st-sex').value,
-        classe: document.getElementById('new-st-class').value.trim().toUpperCase() || 'NC',
-        niveau: parseInt(document.getElementById('new-st-level').value, 10) || 1,
-        dateNaissance: formatDateDDMMYYYY(document.getElementById('new-st-dob').value),
-        chaussures: document.getElementById('new-st-chaussures').value.trim(),
-        ski: document.getElementById('new-st-ski').value.trim(),
-        casque: document.getElementById('new-st-casque').value.trim(),
-        photo: '',
-        resp1Nom: document.getElementById('new-st-r1-nom').value.trim().toUpperCase(),
-        resp1Prenom: document.getElementById('new-st-r1-prenom').value.trim(),
-        resp1Tel: document.getElementById('new-st-r1-tel').value.trim(),
-        resp2Nom: document.getElementById('new-st-r2-nom').value.trim().toUpperCase(),
-        resp2Prenom: document.getElementById('new-st-r2-prenom').value.trim(),
-        resp2Tel: document.getElementById('new-st-r2-tel').value.trim(),
-        medical: document.getElementById('new-st-medical').value.trim(),
-        notes: [],
-        history: []
-      });
-
-      e.target.reset();
-      closeModal('new-student-modal');
+      const dataUrl = await compressImageToDataUrl(file, 220, 0.8);
+      st.photo = dataUrl;
       persistState();
-      showToast(`Élève ${prenom} ${nom} créé`);
+      openStudentDetailModal(st.id);
+      showToast("Photo mise à jour !");
+    };
+
+    window.openPhotoLightbox = function() {
+      const st = state.students.find(s => s.id === uiState.activeStudentId);
+      if (!st || !st.photo) return;
+      document.getElementById('photo-lightbox-img').src = st.photo;
+      document.getElementById('photo-lightbox-caption').textContent = `${st.nom} ${st.prenom} (${st.classe})`;
+      document.getElementById('photo-lightbox-modal').classList.remove('hidden');
     };
 
     window.saveAccompagnateurEquipment = function(accId) {
       const acc = state.accompagnateurs.find(a => a.id === accId);
       if (!acc) return;
-      const chEl = document.getElementById(`acc-eq-chaussures-${accId}`);
-      const skEl = document.getElementById(`acc-eq-ski-${accId}`);
-      const caEl = document.getElementById(`acc-eq-casque-${accId}`);
-      if (chEl) acc.chaussures = chEl.value.trim();
-      if (skEl) acc.ski = skEl.value.trim();
-      if (caEl) acc.casque = caEl.value.trim();
+      acc.chaussures = document.getElementById(`acc-eq-chaussures-${accId}`)?.value.trim() || '';
+      acc.ski = document.getElementById(`acc-eq-ski-${accId}`)?.value.trim() || '';
+      acc.casque = document.getElementById(`acc-eq-casque-${accId}`)?.value.trim() || '';
       persistState();
-      showToast(`Équipement de ${acc.prenom} ${acc.nom} enregistré`);
+      showToast("Équipement de l'accompagnateur enregistré !");
     };
 
     window.renderAccompagnateursTab = function() {
       const listView = document.getElementById('accomp-list-view');
       const detailView = document.getElementById('accomp-detail-view');
-      const listEl = document.getElementById('accomp-directory-list');
+      const dirList = document.getElementById('accomp-directory-list');
       const detailEl = document.getElementById('accomp-detail-panel');
-      if (!listEl || !detailEl || !listView || !detailView) return;
+      if (!listView || !detailView || !dirList || !detailEl) return;
 
-      const sortedAccs = state.accompagnateurs.slice().sort((a, b) => a.nom.localeCompare(b.nom));
-      if (sortedAccs.length === 0) {
+      if (!uiState.selectedAccId) {
         listView.classList.remove('hidden');
         detailView.classList.add('hidden');
-        listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Aucun accompagnateur enregistré.</div>`;
-        return;
-      }
 
-      const selected = uiState.selectedAccId ? sortedAccs.find(a => a.id === uiState.selectedAccId) : null;
+        const sortedAccs = state.accompagnateurs.slice().sort((a, b) => a.nom.localeCompare(b.nom));
+        dirList.innerHTML = sortedAccs.length === 0
+          ? `<div class="p-6 text-center text-xs text-slate-400">Aucun accompagnateur enregistré.</div>`
+          : sortedAccs.map(acc => {
+              const accSlots = state.daySlots
+                .filter(s => s.accId === acc.id || s.coAccId === acc.id)
+                .sort((a, b) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day));
+              const groupBadgesHtml = accSlots.map(s => {
+                const grp = state.groupTemplates.find(g => g.id === s.groupTemplateId);
+                const colorObj = GROUP_COLORS[(grp && grp.color) || 'blue'] || GROUP_COLORS.blue;
+                return `
+                  <button type="button" onclick="event.stopPropagation(); openAccompagnateurGroupDirect('${acc.id}', '${s.id}');" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${colorObj.pill} hover:opacity-80 transition">
+                    ${s.day.slice(0, 3)} : ${escapeHtml(grp ? grp.name : 'Groupe')}${s.isEsf ? ' [ESF]' : ''}
+                  </button>
+                `;
+              }).join('');
 
-      if (!selected) {
-        uiState.selectedAccId = null;
-        uiState.selectedAccSlotId = null;
-        listView.classList.remove('hidden');
-        detailView.classList.add('hidden');
-        listEl.innerHTML = sortedAccs.map(acc => `
-          <div onclick="selectAccompagnateur('${acc.id}')" class="p-3.5 sm:p-4 cursor-pointer hover:bg-alpine-50/70 transition flex items-center justify-between gap-2">
-            <div class="min-w-0 flex-1">
-              <div class="font-extrabold text-sm sm:text-base text-slate-900">${escapeHtml(acc.prenom)} ${escapeHtml(acc.nom)}</div>
-              <div class="text-xs text-slate-500 mt-0.5">📞 ${escapeHtml(acc.tel || 'Non renseigné')}</div>
-              ${renderEquipmentBadgesHtml(acc, false)}
-            </div>
-            <span class="px-3 py-1.5 rounded-lg bg-alpine-50 text-alpine-700 text-xs font-extrabold shrink-0">Voir →</span>
-          </div>
-        `).join('');
+              return `
+                <div onclick="selectAccompagnateur('${acc.id}')" class="p-3.5 sm:p-4 hover:bg-slate-50 cursor-pointer transition flex flex-col gap-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-sm sm:text-base font-extrabold text-slate-900">🦺 ${escapeHtml(acc.prenom)} ${escapeHtml(acc.nom)}</div>
+                      <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(acc.tel || 'Téléphone non renseigné')}</div>
+                      ${renderEquipmentBadgesHtml(acc, false)}
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      ${acc.tel ? `<a href="tel:${escapeHtml(acc.tel.replace(/\s+/g, ''))}" onclick="event.stopPropagation()" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg">📞 Appeler</a>` : ''}
+                      <span class="text-xs font-bold text-alpine-700">Fiche →</span>
+                    </div>
+                  </div>
+                  ${groupBadgesHtml ? `<div class="flex flex-wrap gap-1 pt-1.5 border-t border-slate-100">${groupBadgesHtml}</div>` : ''}
+                </div>
+              `;
+            }).join('');
         return;
       }
 
       listView.classList.add('hidden');
       detailView.classList.remove('hidden');
 
-      const backBtn = detailView.querySelector('button');
-      const selectedSlot = uiState.selectedAccSlotId
-        ? state.daySlots.find(s => s.id === uiState.selectedAccSlotId)
-        : null;
+      const selected = state.accompagnateurs.find(a => a.id === uiState.selectedAccId);
+      if (!selected) {
+        closeAccompagnateurDetail();
+        return;
+      }
 
-      if (selectedSlot) {
+      const backBtn = detailView.querySelector('button');
+      if (uiState.selectedAccSlotId) {
+        const selectedSlot = state.daySlots.find(s => s.id === uiState.selectedAccSlotId);
+        if (!selectedSlot) {
+          closeAccompagnateurSlotDetail();
+          return;
+        }
         if (backBtn) {
           backBtn.setAttribute('onclick', 'closeAccompagnateurSlotDetail()');
-          backBtn.innerHTML = `<span>←</span> Retour à la fiche de ${escapeHtml(selected.prenom)} ${escapeHtml(selected.nom)}`;
+          backBtn.innerHTML = `<span>←</span> Retour à ${escapeHtml(selected.prenom)} ${escapeHtml(selected.nom)}`;
         }
-        const grp = state.groupTemplates.find(g => g.id === selectedSlot.groupTemplateId) || { name: 'Groupe', color: 'blue' };
-        const colorStyle = GROUP_COLORS[grp.color] || GROUP_COLORS.blue;
+        const grp = state.groupTemplates.find(g => g.id === selectedSlot.groupTemplateId);
+        const colorObj = GROUP_COLORS[(grp && grp.color) || 'blue'] || GROUP_COLORS.blue;
         const refAcc = state.accompagnateurs.find(a => a.id === selectedSlot.accId);
         const coAcc = state.accompagnateurs.find(a => a.id === selectedSlot.coAccId);
         const slotStudents = (selectedSlot.studentIds || [])
@@ -3183,18 +3172,19 @@
 
         detailEl.innerHTML = `
           <div class="space-y-4">
-            <div class="${colorStyle.header} rounded-2xl overflow-hidden">
-              <div class="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <div class="text-xs font-bold uppercase tracking-wider opacity-90">${escapeHtml(selectedSlot.day)}</div>
-                  <h3 class="text-xl sm:text-2xl font-extrabold flex items-center gap-2 flex-wrap mt-0.5">
-                    <span>${escapeHtml(grp.name)}</span>
-                    ${selectedSlot.isEsf ? '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-red-600 text-white border border-amber-300 rounded-lg text-xs font-black shadow-sm">⛷️ ESF</span>' : ''}
-                  </h3>
+            <div class="${colorObj.header} rounded-2xl p-4 sm:p-5">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-bold uppercase tracking-wider opacity-85">${escapeHtml(selectedSlot.day)}</div>
+                  <div class="flex items-center gap-2 flex-wrap mt-0.5">
+                    <h3 class="text-xl sm:text-2xl font-black">${escapeHtml(grp ? grp.name : 'Groupe')}</h3>
+                    ${selectedSlot.isEsf ? '<span class="px-2 py-0.5 bg-red-600 text-white border border-amber-300 rounded-md text-xs font-black shadow-sm">⛷️ ESF</span>' : ''}
+                  </div>
                   <div class="text-xs sm:text-sm opacity-95 mt-1">
                     ${refAcc ? `🦺 Réf. : <strong>${escapeHtml(refAcc.prenom)} ${escapeHtml(refAcc.nom)}</strong>` : '🦺 Sans référent'}
                     ${coAcc ? ` • Co-acc. : <strong>${escapeHtml(coAcc.prenom)} ${escapeHtml(coAcc.nom)}</strong>` : ''}
                   </div>
+                  ${renderWeeklyReferentsStrip(selectedSlot.groupTemplateId, selectedSlot.day, true)}
                   ${selectedSlot.note ? `<div class="text-xs opacity-90 mt-1">📍 ${escapeHtml(selectedSlot.note)}</div>` : ''}
                 </div>
                 <div class="flex flex-col items-center justify-center rounded-xl bg-black/25 border border-white/25 px-4 py-2 min-w-[74px]">
@@ -3294,7 +3284,7 @@
                   const grp = state.groupTemplates.find(g => g.id === s.groupTemplateId);
                   const role = s.accId === selected.id ? 'Référent' : 'Co-accompagnateur';
                   const scheduleTag = (s.horaireAller || s.horaireRetour)
-                    ? ` • 🚌 ${escapeHtml(s.horaireAller || '--:--')} / 🏠 ${escapeHtml(s.horaireRetour || '--:--')}`
+                    ? ` • 🚌 ${escapeHtml(formatTimeHHMM(s.horaireAller) || '--:--')} / 🏠 ${escapeHtml(formatTimeHHMM(s.horaireRetour) || '--:--')}`
                     : '';
                   return `
                     <div onclick="openAccompagnateurSlotDetail('${s.id}')" class="p-3 bg-slate-50 hover:bg-alpine-50/70 border border-slate-200 rounded-xl flex items-center justify-between gap-2 cursor-pointer transition">
@@ -3433,19 +3423,40 @@
 
     window.selectSharedDocument = function(docId) {
       uiState.selectedDocId = docId;
+      uiState.docZoomPercent = 100;
       renderDocumentsTab();
     };
+
+    window.changeDocumentZoom = function(delta) {
+      const next = Math.min(250, Math.max(75, (uiState.docZoomPercent || 100) + delta));
+      uiState.docZoomPercent = next;
+      applyDocumentZoom();
+    };
+
+    window.resetDocumentZoom = function() {
+      uiState.docZoomPercent = 100;
+      applyDocumentZoom();
+    };
+
+    function applyDocumentZoom() {
+      const zoom = uiState.docZoomPercent || 100;
+      const lbl = document.getElementById('doc-zoom-label');
+      const inner = document.getElementById('doc-zoom-inner');
+      if (lbl) lbl.textContent = `${zoom}%`;
+      if (inner) {
+        inner.style.width = `${zoom}%`;
+        inner.style.height = `${zoom}%`;
+      }
+    }
 
     window.deleteSharedDocument = function(docId) {
       if (!isAdminUser()) return;
       openConfirmModal(
         "Supprimer ce document ?",
-        "Le document sera retiré de l'onglet Dossier pour toute l'équipe.",
+        "Il ne sera plus affiché dans l'onglet Dossier.",
         () => {
           state.documents = (state.documents || []).filter(d => d.id !== docId);
-          if (uiState.selectedDocId === docId) {
-            uiState.selectedDocId = state.documents[0] ? state.documents[0].id : null;
-          }
+          if (uiState.selectedDocId === docId) uiState.selectedDocId = null;
           persistState();
           showToast("Document supprimé");
         }
@@ -3456,51 +3467,32 @@
       const viewerContainer = document.getElementById('document-viewer-container');
       if (!viewerContainer) return;
 
-      const docs = state.documents || [];
       const adminMode = isAdminUser();
-
+      const docs = state.documents || [];
       if (docs.length === 0) {
         viewerContainer.innerHTML = `
-          <div class="p-8 sm:p-12 text-center space-y-3">
-            <div class="text-4xl">📊📄</div>
-            <h3 class="text-sm sm:text-base font-extrabold text-slate-800">Aucun document partagé pour le moment</h3>
-            <p class="text-xs text-slate-500 max-w-md mx-auto">
-              ${adminMode
-                ? "Cliquez sur « ➕ Ajouter un document » pour intégrer un tableau Google Sheets ou un fichier PDF."
-                : "L'administrateur n'a pas encore publié de Google Sheet ou de fichier PDF dans cet espace."}
-            </p>
-            ${adminMode ? `
-              <div>
-                <button type="button" onclick="toggleAddDocumentForm()" class="px-4 py-2 bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
-                  ➕ Ajouter un document
-                </button>
-              </div>
-            ` : ''}
+          <div class="p-8 text-center space-y-3">
+            <div class="text-3xl">📁</div>
+            <p class="text-sm font-bold text-slate-700">Aucun document partagé pour le moment</p>
+            ${adminMode ? `<button type="button" onclick="toggleAddDocumentForm(true)" class="px-4 py-2 bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold rounded-xl">➕ Ajouter un document</button>` : ''}
           </div>
         `;
         return;
       }
 
-      if (!uiState.selectedDocId || !docs.some(d => d.id === uiState.selectedDocId)) {
-        uiState.selectedDocId = docs[0].id;
-      }
-
-      const pillsHtml = docs.length > 1
-        ? `<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">${docs.map(d => {
-            const isActive = d.id === uiState.selectedDocId;
-            const icon = d.kind === 'sheet' ? '📊' : '📕';
-            return `
-              <button type="button" onclick="selectSharedDocument('${d.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 shrink-0 border ${isActive ? 'bg-alpine-700 text-white border-alpine-700 shadow-sm' : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'}">
-                <span>${icon}</span>
-                <span>${escapeHtml(d.title)}</span>
-              </button>
-            `;
-          }).join('')}</div>`
-        : '';
+      const pillsHtml = docs.map(d => {
+        const isSel = (uiState.selectedDocId || docs[0].id) === d.id;
+        return `
+          <button type="button" onclick="selectSharedDocument('${d.id}')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition truncate max-w-[200px] ${isSel ? 'bg-alpine-700 text-white shadow-xs' : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-300'}">
+            ${escapeHtml(d.title)}
+          </button>
+        `;
+      }).join('');
 
       const activeDoc = docs.find(d => d.id === uiState.selectedDocId) || docs[0];
       const { embedUrl, openUrl, kind } = formatDocumentEmbedUrl(activeDoc.url);
       const isDataPdf = activeDoc.url.startsWith('data:application/pdf');
+      const zoom = uiState.docZoomPercent || 100;
 
       viewerContainer.innerHTML = `
         <div class="px-3 sm:px-4 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
@@ -3510,7 +3502,12 @@
               <span class="font-extrabold text-xs sm:text-sm text-slate-800 truncate">${escapeHtml(activeDoc.title)}</span>
             `}
           </div>
-          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-wrap">
+            <div class="inline-flex items-center bg-white border border-slate-300 rounded-lg overflow-hidden shadow-xs" title="Zoomer / Dézoomer dans le document">
+              <button type="button" onclick="changeDocumentZoom(-25)" class="px-2.5 py-1 hover:bg-slate-100 text-slate-800 text-xs font-black transition" title="Dézoomer">➖</button>
+              <button type="button" onclick="resetDocumentZoom()" id="doc-zoom-label" class="px-2 py-1 text-[11px] font-mono font-extrabold text-slate-700 border-x border-slate-200 hover:bg-slate-50" title="Réinitialiser le zoom (100%)">${zoom}%</button>
+              <button type="button" onclick="changeDocumentZoom(25)" class="px-2.5 py-1 hover:bg-slate-100 text-slate-800 text-xs font-black transition" title="Zoomer">➕</button>
+            </div>
             ${adminMode ? `
               <button type="button" onclick="toggleAddDocumentForm()" class="px-2.5 py-1.5 bg-alpine-600 hover:bg-alpine-700 text-white rounded-lg text-xs font-bold transition">
                 ➕ Ajouter
@@ -3532,28 +3529,43 @@
             ` : ''}
           </div>
         </div>
-        <div class="w-full h-[80vh] sm:h-[85vh] bg-slate-100">
-          <iframe src="${escapeHtml(embedUrl)}" class="w-full h-full border-0" loading="lazy" allow="autoplay"></iframe>
+        <div class="w-full h-[78vh] sm:h-[84vh] bg-slate-100 overflow-auto touch-pan-x touch-pan-y">
+          <div id="doc-zoom-inner" style="width: ${zoom}%; height: ${zoom}%; min-width: 100%; min-height: 100%;" class="transition-all duration-150">
+            <iframe src="${escapeHtml(embedUrl)}" class="w-full h-full border-0" loading="lazy" allow="autoplay"></iframe>
+          </div>
         </div>
       `;
     };
 
-    window.openInfirmerieModal = function() {
-      initDefaultSeedIfEmpty();
-      renderInfirmerieModalContent();
-      document.getElementById('infirmerie-modal').classList.remove('hidden');
+    window.selectAccompagnateur = function(accId) {
+      uiState.selectedAccId = accId;
+      uiState.selectedAccSlotId = null;
+      renderAccompagnateursTab();
+    };
+
+    window.openAccompagnateurGroupDirect = function(accId, slotId) {
+      uiState.selectedAccId = accId;
+      uiState.selectedAccSlotId = slotId;
+      renderAccompagnateursTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.openGroupFromStudentCard = function(day, slotId) {
+      const slot = state.daySlots.find(s => s.id === slotId);
+      if (!slot) return;
+      uiState.currentDay = day || slot.day;
+      if (!isAdminUser()) {
+        uiState.staffShowAllGroups = true;
+        uiState.selectedStaffGroupFilter = slot.id;
+      }
+      switchTab('repartition');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     function renderInfirmerieModalContent() {
-      const infSlot = state.daySlots.find(s => {
-        if (s.day !== uiState.currentDay) return false;
-        const grp = state.groupTemplates.find(g => g.id === s.groupTemplateId);
-        return Boolean(grp && (grp.id === 'grp_infirmerie' || normalizeKey(grp.name).includes('infirmerie')));
-      });
-      if (!infSlot) return;
-
-      const infIds = new Set(infSlot.studentIds || []);
-      const infStudents = (infSlot.studentIds || [])
+      const infSlot = getCurrentDayInfirmerieSlot();
+      const infIds = new Set((infSlot && infSlot.studentIds) || []);
+      const infStudents = Array.from(infIds)
         .map(id => state.students.find(s => s.id === id))
         .filter(Boolean)
         .sort((a, b) => a.nom.localeCompare(b.nom) || a.prenom.localeCompare(b.prenom));
@@ -3561,61 +3573,53 @@
       const countEl = document.getElementById('infirmerie-modal-count');
       if (countEl) countEl.textContent = infStudents.length;
 
-      const addSel = document.getElementById('infirmerie-add-student-select');
-      if (addSel) {
+      const sel = document.getElementById('infirmerie-add-student-select');
+      if (sel) {
         const candidates = state.students
-          .filter(st => !infIds.has(st.id))
+          .filter(s => !infIds.has(s.id))
           .sort((a, b) => a.nom.localeCompare(b.nom) || a.prenom.localeCompare(b.prenom));
-        addSel.innerHTML = `<option value="">-- Sélectionner un élève --</option>` +
-          candidates.map(st => `<option value="${st.id}">${escapeHtml(st.nom)} ${escapeHtml(st.prenom)} (${escapeHtml(st.classe)})</option>`).join('');
+        sel.innerHTML = `<option value="">-- Choisir un élève --</option>` +
+          candidates.map(s => `<option value="${s.id}">${escapeHtml(s.nom)} ${escapeHtml(s.prenom)} (${escapeHtml(s.classe || 'NC')})</option>`).join('');
       }
 
       const listEl = document.getElementById('infirmerie-modal-list');
-      if (!listEl) return;
-
-      if (infStudents.length === 0) {
-        listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Aucun élève à l'infirmerie pour ${uiState.currentDay}.</div>`;
-      } else {
-        listEl.innerHTML = infStudents.map(st => `
-          <div class="flex items-center justify-between gap-2 p-2.5 bg-white hover:bg-slate-50">
-            <div onclick="closeModal('infirmerie-modal'); openStudentDetailModal('${st.id}');" class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer">
-              ${getStudentAvatarHtml(st, 'w-9 h-9 text-xs')}
-              <div class="min-w-0">
-                <div class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(st.nom)} ${escapeHtml(st.prenom)}</div>
-                <div class="text-[11px] text-slate-500">${escapeHtml(st.classe)} ${st.medical ? '• 🏥 ' + escapeHtml(st.medical) : ''}</div>
+      if (listEl) {
+        listEl.innerHTML = infStudents.length === 0
+          ? `<div class="p-5 text-center text-xs text-slate-400">Aucun élève à l'infirmerie le ${escapeHtml(uiState.currentDay)}.</div>`
+          : infStudents.map(st => `
+              <div class="p-2.5 bg-white flex items-center justify-between gap-2">
+                <div onclick="closeModal('infirmerie-modal'); openStudentDetailModal('${st.id}');" class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer">
+                  ${getStudentAvatarHtml(st, 'w-9 h-9 text-xs')}
+                  <div class="min-w-0">
+                    <div class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(st.nom)} ${escapeHtml(st.prenom)}</div>
+                    <div class="text-[11px] text-slate-500">${escapeHtml(st.classe || 'NC')}</div>
+                  </div>
+                </div>
+                <button type="button" onclick="removeStudentFromInfirmerie('${st.id}')" class="px-2.5 py-1.5 bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-800 text-[11px] font-bold rounded-lg transition">
+                  Retirer
+                </button>
               </div>
-            </div>
-            <button type="button" onclick="openMoveStudentModal('${st.id}', '${infSlot.id}')" class="px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-950 text-[11px] font-extrabold rounded-lg shrink-0">
-              🔄 Sortir / Changer
-            </button>
-          </div>
-        `).join('');
+            `).join('');
       }
     }
 
     window.quickAddStudentToInfirmerie = function() {
-      const stId = document.getElementById('infirmerie-add-student-select')?.value;
-      if (!stId) {
-        showToast("Sélectionnez d'abord un élève", "error");
-        return;
-      }
-      const infSlot = state.daySlots.find(s => {
-        if (s.day !== uiState.currentDay) return false;
-        const grp = state.groupTemplates.find(g => g.id === s.groupTemplateId);
-        return Boolean(grp && (grp.id === 'grp_infirmerie' || normalizeKey(grp.name).includes('infirmerie')));
-      });
+      const sel = document.getElementById('infirmerie-add-student-select');
+      const stId = sel ? sel.value : '';
+      if (!stId) return;
       const st = state.students.find(s => s.id === stId);
-      if (!infSlot || !st) return;
+      const infSlot = getCurrentDayInfirmerieSlot();
+      if (!st || !infSlot) return;
 
       state.daySlots
         .filter(s => s.day === uiState.currentDay && s.id !== infSlot.id)
         .forEach(s => {
-          if (s.studentIds) s.studentIds = s.studentIds.filter(id => id !== st.id);
+          if (s.studentIds) s.studentIds = s.studentIds.filter(id => id !== stId);
         });
 
       infSlot.studentIds = infSlot.studentIds || [];
-      if (!infSlot.studentIds.includes(st.id)) {
-        infSlot.studentIds.push(st.id);
+      if (!infSlot.studentIds.includes(stId)) {
+        infSlot.studentIds.push(stId);
       }
 
       const nowTime = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -3624,19 +3628,34 @@
         day: uiState.currentDay,
         time: nowTime,
         groupName: '🏥 Infirmerie',
-        accName: 'Infirmerie',
+        accName: 'Suivi santé',
         reason: 'Passage infirmerie',
         by: uiState.currentUser
       });
 
       persistState();
-      showToast(`${st.prenom} ${st.nom} placé(e) à l'infirmerie (${uiState.currentDay})`);
+      showToast(`${st.prenom} ${st.nom} ajouté(e) à l'infirmerie`);
     };
 
-    window.selectAccompagnateur = function(accId) {
-      uiState.selectedAccId = accId;
-      uiState.selectedAccSlotId = null;
-      renderAccompagnateursTab();
+    window.removeStudentFromInfirmerie = function(stId) {
+      const infSlot = getCurrentDayInfirmerieSlot();
+      const st = state.students.find(s => s.id === stId);
+      if (!infSlot || !st) return;
+
+      infSlot.studentIds = (infSlot.studentIds || []).filter(id => id !== stId);
+      const nowTime = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      st.history = st.history || [];
+      st.history.unshift({
+        day: uiState.currentDay,
+        time: nowTime,
+        groupName: 'Sortie Infirmerie',
+        accName: '-',
+        reason: 'Retiré de l’infirmerie',
+        by: uiState.currentUser
+      });
+
+      persistState();
+      showToast(`${st.prenom} retiré(e) de l'infirmerie`);
     };
 
     window.renderAdminLists = function() {
