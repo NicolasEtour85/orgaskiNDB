@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -1350,6 +1351,51 @@
     let db = null;
     let isRemoteUpdating = false;
     let autoGSheetTimer = null;
+    let isPushingToGSheet = false;
+    let isPullingFromGSheet = false;
+    let pendingPushAfterCurrent = false;
+    let lastLocalMutationAt = 0;
+    let livePollingInterval = null;
+
+    function updateHeaderSyncIndicator(stateMode, customLabel) {
+      const dot = document.getElementById('sync-dot');
+      const txt = document.getElementById('sync-text');
+      const pill = document.getElementById('sync-pill');
+      if (!dot || !txt || !pill) return;
+
+      if (stateMode === 'syncing') {
+        dot.className = 'w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-300 animate-ping';
+        pill.className = 'flex items-center gap-1 bg-amber-500/25 border border-amber-300/50 text-amber-100 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-semibold transition shrink-0';
+        txt.textContent = customLabel || 'Synchro...';
+      } else if (stateMode === 'error') {
+        dot.className = 'w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-rose-400';
+        pill.className = 'flex items-center gap-1 bg-rose-500/25 border border-rose-400/50 text-rose-100 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-semibold transition shrink-0';
+        txt.textContent = customLabel || 'Hors ligne';
+      } else {
+        dot.className = 'w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 animate-pulse';
+        pill.className = 'flex items-center gap-1 bg-emerald-500/20 border border-emerald-400/40 text-emerald-100 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-semibold hover:bg-emerald-500/30 transition shrink-0';
+        txt.textContent = customLabel || 'En direct';
+      }
+    }
+
+    function startLiveTeamPolling() {
+      if (livePollingInterval) clearInterval(livePollingInterval);
+      // Vérifie toutes les 15 secondes les changements faits par les autres accompagnateurs
+      livePollingInterval = setInterval(() => {
+        if (!isAppUnlocked()) return;
+        if (document.hidden) return;
+        if (isPushingToGSheet || isPullingFromGSheet) return;
+        // Ne pas écraser si une modification locale vient d'être faite il y a moins de 6 secondes
+        if (Date.now() - lastLocalMutationAt < 6000) return;
+        pullFromGoogleSheets(true);
+      }, 15000);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && isAppUnlocked() && !isPushingToGSheet && (Date.now() - lastLocalMutationAt > 4000)) {
+        pullFromGoogleSheets(true);
+      }
+    });
 
     function isAppUnlocked() {
       return uiState.authRole === 'staff' || uiState.authRole === 'admin';
@@ -1774,16 +1820,23 @@
       }
     }
 
-    function scheduleAutoGSheetSync() {
+    function scheduleAutoGSheetSync(immediate = false) {
       if (autoGSheetTimer) clearTimeout(autoGSheetTimer);
       const statusBadge = document.getElementById('gsheet-last-sync');
+      if (immediate) {
+        if (statusBadge) statusBadge.textContent = "⬆️ Diffusion immédiate à l'équipe...";
+        pushToGoogleSheets(true);
+        return;
+      }
       if (statusBadge) statusBadge.textContent = "⏳ Sauvegarde auto programmée...";
       autoGSheetTimer = setTimeout(() => {
         pushToGoogleSheets(true);
-      }, 3000);
+      }, 1200);
     }
 
-    function persistState() {
+    function persistState(options = {}) {
+      const immediate = Boolean(options && options.immediate);
+      lastLocalMutationAt = Date.now();
       initDefaultSeedIfEmpty();
       saveLocalBackup();
       renderAll();
@@ -1804,7 +1857,7 @@
       }
 
       if (!isRemoteUpdating) {
-        scheduleAutoGSheetSync();
+        scheduleAutoGSheetSync(immediate);
       }
     }
 
@@ -2482,8 +2535,8 @@
       }
 
       closeModal('move-student-modal');
-      persistState();
-      showToast(`${st.prenom} déplacé(e) vers ${toGrp ? toGrp.name : 'le nouveau groupe'}`);
+      persistState({ immediate: true });
+      showToast(`${st.prenom} déplacé(e) vers ${toGrp ? toGrp.name : 'le nouveau groupe'} (diffusé à l'équipe)`);
     };
 
     window.unassignStudentFromDay = function() {
@@ -2503,7 +2556,7 @@
         });
       }
       closeModal('move-student-modal');
-      persistState();
+      persistState({ immediate: true });
       showToast("Élève retiré du groupe");
     };
 
@@ -3633,7 +3686,7 @@
         by: uiState.currentUser
       });
 
-      persistState();
+      persistState({ immediate: true });
       showToast(`${st.prenom} ${st.nom} ajouté(e) à l'infirmerie`);
     };
 
@@ -3654,7 +3707,7 @@
         by: uiState.currentUser
       });
 
-      persistState();
+      persistState({ immediate: true });
       showToast(`${st.prenom} retiré(e) de l'infirmerie`);
     };
 
@@ -4387,6 +4440,15 @@ function getSheetData(ss, sheetName) {
         return;
       }
 
+      // Si un envoi est déjà en cours, on programme un second envoi juste après pour ne jamais perdre la dernière modification
+      if (isPushingToGSheet) {
+        pendingPushAfterCurrent = true;
+        return;
+      }
+
+      isPushingToGSheet = true;
+      updateHeaderSyncIndicator('syncing', 'Envoi...');
+
       const btn = document.getElementById('btn-gsheet-push');
       const statusBadge = document.getElementById('gsheet-last-sync');
       if (btn && !silent) {
@@ -4413,17 +4475,24 @@ function getSheetData(ss, sheetName) {
         if (res.status === 'ok') {
           const nowStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
           if (statusBadge) statusBadge.textContent = `✅ Synchronisé à ${nowStr}`;
+          updateHeaderSyncIndicator('ok', `Synchro ${nowStr.slice(0, 5)}`);
           if (!silent) showToast("Données sauvegardées dans Google Sheets !");
         } else {
           throw new Error(res.message || "Erreur serveur");
         }
       } catch (err) {
         if (statusBadge) statusBadge.textContent = "⚠️ Échec envoi Sheets";
+        updateHeaderSyncIndicator('error', 'Erreur synchro');
         if (!silent) showToast(`Erreur Google Sheets : ${err.message}`, "error");
       } finally {
+        isPushingToGSheet = false;
         if (btn && !silent) {
           btn.disabled = false;
           btn.innerHTML = `<span>⬆️</span> Sauvegarder vers Google Sheets`;
+        }
+        if (pendingPushAfterCurrent) {
+          pendingPushAfterCurrent = false;
+          pushToGoogleSheets(true);
         }
       }
     };
@@ -4436,6 +4505,10 @@ function getSheetData(ss, sheetName) {
         return;
       }
 
+      if (isPullingFromGSheet || (silent && isPushingToGSheet)) return;
+      isPullingFromGSheet = true;
+      if (!silent) updateHeaderSyncIndicator('syncing', 'Actualisation...');
+
       const btn = document.getElementById('btn-gsheet-pull');
       const statusBadge = document.getElementById('gsheet-last-sync');
       if (btn && !silent) {
@@ -4443,12 +4516,18 @@ function getSheetData(ss, sheetName) {
         btn.textContent = "⏳ Chargement...";
       }
 
+      const pullStartedAt = Date.now();
+
       try {
         const sep = url.includes('?') ? '&' : '?';
-        const fetchUrl = `${url}${sep}code=${encodeURIComponent(getActiveStaffCode())}`;
+        const fetchUrl = `${url}${sep}code=${encodeURIComponent(getActiveStaffCode())}&_t=${Date.now()}`;
         const response = await fetch(fetchUrl, { method: 'GET', redirect: 'follow' });
         const res = await parseGoogleSheetResponse(response);
         if (res.status === 'ok' && res.data) {
+          // Si l'utilisateur a modifié quelque chose pendant le téléchargement, on n'écrase pas sa modification
+          if (silent && (isPushingToGSheet || lastLocalMutationAt > pullStartedAt)) {
+            return;
+          }
           const d = res.data;
           isRemoteUpdating = true;
           if (Array.isArray(d.students) && d.students.length > 0) state.students = d.students;
@@ -4457,6 +4536,7 @@ function getSheetData(ss, sheetName) {
           if (Array.isArray(d.assignments)) {
             state.daySlots = d.assignments.map(s => ({
               ...s,
+              studentIds: Array.isArray(s.studentIds) ? s.studentIds : (typeof s.studentIds === 'string' && s.studentIds ? s.studentIds.split(',').map(x => x.trim()).filter(Boolean) : []),
               horaireAller: formatTimeHHMM(s.horaireAller),
               horaireRetour: formatTimeHHMM(s.horaireRetour)
             }));
@@ -4473,15 +4553,20 @@ function getSheetData(ss, sheetName) {
           isRemoteUpdating = false;
 
           const nowStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-          if (statusBadge) statusBadge.textContent = `✅ Chargé à ${nowStr}`;
-          if (!silent) showToast("Données chargées depuis Google Sheets !");
+          if (statusBadge) statusBadge.textContent = `✅ Synchronisé à ${nowStr}`;
+          updateHeaderSyncIndicator('ok', `En direct • ${nowStr}`);
+          if (!silent) showToast("Groupes actualisés depuis le serveur !");
         } else {
           throw new Error(res.message || "Réponse invalide");
         }
       } catch (err) {
         isRemoteUpdating = false;
-        if (!silent) showToast(`Erreur lecture Sheets : ${err.message}`, "error");
+        if (!silent) {
+          updateHeaderSyncIndicator('error', 'Erreur synchro');
+          showToast(`Erreur lecture Sheets : ${err.message}`, "error");
+        }
       } finally {
+        isPullingFromGSheet = false;
         if (btn && !silent) {
           btn.disabled = false;
           btn.innerHTML = `<span>⬇️</span> Charger depuis Google Sheets`;
@@ -4715,6 +4800,7 @@ function getSheetData(ss, sheetName) {
       if (isAppUnlocked()) {
         renderAll();
         initRealtimeSync();
+        startLiveTeamPolling();
         pullFromGoogleSheets(true);
       } else {
         pullFromGoogleSheets(true).then(() => {
@@ -4725,3 +4811,4 @@ function getSheetData(ss, sheetName) {
   </script>
 </body>
 </html>
+```
